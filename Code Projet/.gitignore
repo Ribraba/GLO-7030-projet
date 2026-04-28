@@ -23,6 +23,10 @@ results/
 # Notebooks
 .ipynb_checkpoints/
 
+# Fichiers secrets — ne jamais committer
+.env
+*.env
+
 # macOS
 *.DS_Store
 

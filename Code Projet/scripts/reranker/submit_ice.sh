@@ -11,7 +11,7 @@
 #SBATCH --partition=batch_gpu
 #SBATCH --gres=shard:4
 #SBATCH --cpus-per-task=4
-#SBATCH --mem=16G
+#SBATCH --mem=32G
 #SBATCH --time=24:00:00
 #SBATCH --output=logs/ice-%j.out
 #SBATCH --error=logs/ice-%j.err
@@ -19,9 +19,10 @@
 #SBATCH --mail-user=ibrahim.hadjarab@gmail.com
 
 # --- Environnement ---
-module load enseignement/glo-7030   # à ajuster si le nom du module est différent
+module load enseignement/GLO-4030
+module load gcc arrow
 
-cd $SLURM_SUBMIT_DIR
+cd "$SLURM_SUBMIT_DIR"
 mkdir -p logs results
 
 # Charger le token HuggingFace depuis .env

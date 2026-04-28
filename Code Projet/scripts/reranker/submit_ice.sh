@@ -36,13 +36,8 @@ echo "Node     : $SLURM_NODELIST"
 echo "Début    : $(date)"
 echo "=============================="
 
-# --- Étape 1 : BM25 baseline (si pas encore fait) ---
-if [ ! -f "results/bm25_msmarco_dev/metrics.json" ]; then
-    echo "[1/5] Construction index BM25..."
-    python scripts/run_bm25_eval.py
-fi
-
-# --- Étapes 2-4 : Entraînement avec ablations sur le rang LoRA ---
+# --- Étapes 1-3 : Entraînement avec ablations sur le rang LoRA ---
+# BM25 est fait séparément via submit_bm25_ice.sh (trop de RAM pour ce job)
 # Paramètres ajustés pour tenir dans les shards ICE :
 #   batch_size=1 + grad_accum=32 → batch effectif = 32
 #   max_length=256 pour réduire la VRAM des activations

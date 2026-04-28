@@ -62,16 +62,45 @@ class MSMarcoRerankerDataset(Dataset):
         stream = self._stream_hf(split, token)
         examples: List[Dict] = []
 
+        first_row = True
         for row in stream:
-            query        = row["query"]
-            pos_passages = row.get("positive_passages", [])
-            neg_passages = row.get("negative_passages", [])
+            # Affiche les clés du premier exemple pour déboguer si besoin
+            if first_row:
+                print(f"Colonnes du dataset : {list(row.keys())}")
+                first_row = False
+
+            # Noms de colonnes variables selon la version du dataset HuggingFace
+            query = (
+                row.get("query")
+                or row.get("anchor")
+                or row.get("question")
+                or ""
+            )
+            pos_passages = (
+                row.get("positive_passages")
+                or row.get("positives")
+                or row.get("pos")
+                or []
+            )
+            neg_passages = (
+                row.get("negative_passages")
+                or row.get("negatives")
+                or row.get("neg")
+                or []
+            )
+
+            if not query or not pos_passages:
+                continue
+
+            # Normalise le format : accepte {"text": ...} ou une chaîne directe
+            def _text(p) -> str:
+                return p["text"] if isinstance(p, dict) else str(p)
 
             for p in rng.sample(pos_passages, min(pos_per_query, len(pos_passages))):
-                examples.append({"query": query, "passage": p["text"], "label": 1})
+                examples.append({"query": query, "passage": _text(p), "label": 1})
 
             for n in rng.sample(neg_passages, min(neg_per_query, len(neg_passages))):
-                examples.append({"query": query, "passage": n["text"], "label": 0})
+                examples.append({"query": query, "passage": _text(n), "label": 0})
 
             if max_samples and len(examples) >= max_samples:
                 break

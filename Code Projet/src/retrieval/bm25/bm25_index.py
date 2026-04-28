@@ -3,19 +3,17 @@ import pickle
 from pathlib import Path
 from typing import Dict, List, Optional
 
-import numpy as np
 from tqdm import tqdm
 
 from src.data.types import Passage
-from src.retrieval.bm25.tokenizer import tokenize
 
 
 class BM25Index:
     """
     Encapsule un index bm25s avec la liste ordonnée des identifiants de passages.
 
-    bm25s utilise des matrices sparse (scipy) au lieu de listes Python — jusqu'à
-    100× plus rapide que rank-bm25 sur de grands corpus.
+    bm25s gère sa propre tokenisation — on lui passe les textes bruts pour
+    garantir la cohérence vocabulaire corpus/requêtes.
     """
 
     def __init__(self) -> None:
@@ -31,31 +29,37 @@ class BM25Index:
 
         texts = [
             f"{p.title} {p.text}" if p.title else p.text
-            for p in tqdm(corpus.values(), desc="Tokénisation")
+            for p in tqdm(corpus.values(), desc="Préparation textes")
         ]
 
-        # bm25s tokenise et indexe en une passe — beaucoup plus rapide que rank-bm25
         corpus_tokens = bm25s.tokenize(texts, show_progress=True)
         self._index = bm25s.BM25()
         self._index.index(corpus_tokens)
         print("Index BM25 construit.")
 
-    def get_scores(self, query_tokens: List[str], top_k: int) -> List[tuple]:
-        """Retourne les top_k (pid, score) pour une requête tokenisée."""
+    def retrieve_batch(self, query_texts: List[str], top_k: int) -> List[List[tuple]]:
+        """
+        Recherche en batch : retourne pour chaque requête une liste de (pid, score).
+        Plus rapide que des appels individuels car bm25s vectorise le calcul.
+        """
         if self._index is None:
             raise RuntimeError("L'index n'est pas encore construit. Appelez build() d'abord.")
 
         import bm25s
 
-        # bm25s attend une liste de listes de tokens
-        query = bm25s.tokenize([" ".join(query_tokens)], show_progress=False)
-        results, scores = self._index.retrieve(query, k=min(top_k, len(self._pids)))
+        # bm25s tokenise les requêtes avec le même vocabulaire que le corpus
+        query_tokens = bm25s.tokenize(query_texts, show_progress=False)
+        results, scores = self._index.retrieve(
+            query_tokens, k=min(top_k, len(self._pids))
+        )
 
-        # results[0] contient les indices dans self._pids
-        return [
-            (self._pids[int(idx)], float(score))
-            for idx, score in zip(results[0], scores[0])
-        ]
+        batch_results = []
+        for indices, scs in zip(results, scores):
+            batch_results.append([
+                (self._pids[int(idx)], float(sc))
+                for idx, sc in zip(indices, scs)
+            ])
+        return batch_results
 
     def save(self, path: str) -> None:
         """Sérialise l'index sur disque."""

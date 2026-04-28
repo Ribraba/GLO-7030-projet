@@ -200,8 +200,6 @@ def train(args) -> None:
     # smoke_test : seulement 64 exemples streamés, pas de téléchargement complet
     max_samples = 64 if args.smoke_test else args.max_train_samples
     train_ds = MSMarcoRerankerDataset(
-        split="train",
-        neg_per_query=7,
         max_samples=max_samples,
         seed=args.seed,
     )

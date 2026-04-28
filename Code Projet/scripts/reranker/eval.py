@@ -65,47 +65,49 @@ def main() -> None:
     data_dir     = cfg["dataset"]["data_dir"]
     index_path   = cfg["bm25"]["index_path"]
 
-    # --- Chargement des données ---
+    # --- Chargement des requêtes et qrels (léger) ---
     print(f"=== Évaluation Mistral-7B LoRA | Dataset : {dataset_name} | Split : {split} ===")
-    dataset = get_dataset(dataset_name, data_dir=data_dir)
-    corpus, queries, qrels = dataset.get_split(split)
+    dataset  = get_dataset(dataset_name, data_dir=data_dir)
+    _, queries, qrels = dataset.get_split(split)  # corpus chargé plus bas si nécessaire
 
-    # Filtrage sur les requêtes présentes dans les qrels
     queries = {qid: q for qid, q in queries.items() if qid in qrels}
 
-    # Sous-ensemble réduit pour smoke test
     if args.smoke_test:
         subset_qids = list(queries.keys())[:50]
         queries = {qid: queries[qid] for qid in subset_qids}
         qrels   = {qid: qrels[qid]   for qid in subset_qids if qid in qrels}
 
-    print(f"Corpus : {len(corpus):,} passages | Requêtes : {len(queries):,}")
+    print(f"Requêtes : {len(queries):,}")
 
-    # --- Premier étage : résultats BM25 ---
-    # Charge les résultats pré-calculés par submit_bm25_ice.sh pour éviter
-    # de refaire la recherche sur 8,8M passages (trop lent avec rank-bm25)
-    bm25_run_dir = f"results/bm25_{dataset_name}_{split}"
+    # --- Premier étage : résultats BM25 pré-calculés ---
+    # On évite de charger les 8,8M passages en mémoire — trop de RAM.
+    # Le job submit_bm25_ice.sh a sauvegardé run.json avec les top-100 par requête.
+    import json as _json
+    bm25_run_dir      = f"results/bm25_{dataset_name}_{split}"
     bm25_results_path = Path(bm25_run_dir) / "run.json"
 
-    if bm25_results_path.exists():
-        print(f"\n[Étage 1] Chargement résultats BM25 depuis {bm25_run_dir}...")
-        import json as _json
-        raw = _json.loads(bm25_results_path.read_text())
-        bm25_results = {qid: [tuple(pair) for pair in pairs] for qid, pairs in raw.items()}
-    else:
-        print(f"\n[Étage 1] BM25 (résultats non trouvés dans {bm25_run_dir}, calcul en cours)...")
-        bm25 = BM25Retriever(index_path=index_path)
-        bm25.index(corpus)
-        bm25_results = bm25.retrieve(queries, top_k=args.top_k_first)
-        # Sauvegarde pour les prochains runs
-        Path(bm25_run_dir).mkdir(parents=True, exist_ok=True)
-        import json as _json
-        bm25_results_path.write_text(_json.dumps(bm25_results))
+    if not bm25_results_path.exists():
+        raise FileNotFoundError(
+            f"Résultats BM25 introuvables : {bm25_results_path}\n"
+            "Lance d'abord : sbatch scripts/reranker/submit_bm25_ice.sh"
+        )
+
+    print(f"\n[Étage 1] Chargement résultats BM25 depuis {bm25_results_path}...")
+    raw         = _json.loads(bm25_results_path.read_text())
+    bm25_results = {qid: [tuple(p) for p in pairs] for qid, pairs in raw.items()}
 
     metrics_bm25 = evaluate_run(qrels, bm25_results, ks=[10, 50, 100])
     print("Métriques BM25 :")
     for name, value in metrics_bm25.items():
         print(f"  {name}: {value:.4f}")
+
+    # --- Chargement du sous-corpus nécessaire pour Mistral ---
+    # On charge uniquement les passages présents dans le top-100 BM25 (~700k max)
+    needed_pids = {pid for pairs in bm25_results.values() for pid, _ in pairs}
+    print(f"\nChargement de {len(needed_pids):,} passages (top-100 BM25 uniquement)...")
+    corpus_full = dataset.load_corpus()
+    corpus = {pid: corpus_full[pid] for pid in needed_pids if pid in corpus_full}
+    del corpus_full  # libère la mémoire immédiatement
 
     # --- Second étage : Mistral reranker ---
     print("\n[Étage 2] Mistral reranker...")

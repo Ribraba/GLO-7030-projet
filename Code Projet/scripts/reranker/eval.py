@@ -81,11 +81,26 @@ def main() -> None:
 
     print(f"Corpus : {len(corpus):,} passages | Requêtes : {len(queries):,}")
 
-    # --- Premier étage : BM25 top-100 ---
-    print("\n[Étage 1] BM25...")
-    bm25 = BM25Retriever(index_path=index_path)
-    bm25.index(corpus)
-    bm25_results = bm25.retrieve(queries, top_k=args.top_k_first)
+    # --- Premier étage : résultats BM25 ---
+    # Charge les résultats pré-calculés par submit_bm25_ice.sh pour éviter
+    # de refaire la recherche sur 8,8M passages (trop lent avec rank-bm25)
+    bm25_run_dir = f"results/bm25_{dataset_name}_{split}"
+    bm25_results_path = Path(bm25_run_dir) / "run.json"
+
+    if bm25_results_path.exists():
+        print(f"\n[Étage 1] Chargement résultats BM25 depuis {bm25_run_dir}...")
+        import json as _json
+        raw = _json.loads(bm25_results_path.read_text())
+        bm25_results = {qid: [tuple(pair) for pair in pairs] for qid, pairs in raw.items()}
+    else:
+        print(f"\n[Étage 1] BM25 (résultats non trouvés dans {bm25_run_dir}, calcul en cours)...")
+        bm25 = BM25Retriever(index_path=index_path)
+        bm25.index(corpus)
+        bm25_results = bm25.retrieve(queries, top_k=args.top_k_first)
+        # Sauvegarde pour les prochains runs
+        Path(bm25_run_dir).mkdir(parents=True, exist_ok=True)
+        import json as _json
+        bm25_results_path.write_text(_json.dumps(bm25_results))
 
     metrics_bm25 = evaluate_run(qrels, bm25_results, ks=[10, 50, 100])
     print("Métriques BM25 :")

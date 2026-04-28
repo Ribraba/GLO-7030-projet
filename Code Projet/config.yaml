@@ -8,3 +8,5 @@ retrieval:
 
 bm25:
   index_path: data/msmarco/bm25_index.pkl  # changer le chemin ici aussi si besoin
+
+# Token HuggingFace : copier .env.example → .env et renseigner HF_TOKEN

@@ -1,6 +1,6 @@
 datasets>=2.14.0
 ir-datasets>=0.5.5
-rank-bm25>=0.2.2
+bm25s>=0.2.0
 faiss-cpu>=1.7.4
 sentence-transformers>=2.7.0
 torch>=2.1.0
@@ -10,3 +10,9 @@ pyyaml>=6.0
 matplotlib>=3.7.0
 seaborn>=0.13.0
 jupyter>=1.0.0
+# --- Reranker Mistral-7B LoRA (Ibrahim) ---
+transformers>=4.40.0
+peft>=0.10.0
+accelerate>=0.29.0
+bitsandbytes>=0.43.0
+python-dotenv>=1.0.0

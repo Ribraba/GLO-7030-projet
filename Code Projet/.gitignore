@@ -26,6 +26,10 @@ output/
 .ipynb_checkpoints/
 output.log
 
+# Fichiers secrets — ne jamais committer
+.env
+*.env
+
 # macOS
 *.DS_Store
 

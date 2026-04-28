@@ -29,7 +29,9 @@ if [ -f .env ]; then
     export $(grep -v '^#' .env | xargs)
 fi
 
-# ir_datasets télécharge ~8Go de données — /tmp est trop petit, on utilise $HOME
+# ir_datasets télécharge ~8Go — /tmp est trop petit, on redirige vers $HOME
+mkdir -p $HOME/tmp $HOME/.ir_datasets
+export TMPDIR=$HOME/tmp
 export IR_DATASETS_HOME=$HOME/.ir_datasets
 
 echo "=============================="

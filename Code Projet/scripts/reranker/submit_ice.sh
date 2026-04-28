@@ -19,6 +19,9 @@
 module load enseignement/GLO-4030
 module load gcc arrow
 
+# Packages supplémentaires non inclus dans le module du cours
+pip install ir_datasets bm25s python-dotenv --user --quiet
+
 cd "$SLURM_SUBMIT_DIR"
 mkdir -p logs results
 

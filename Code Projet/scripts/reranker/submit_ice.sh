@@ -48,11 +48,11 @@ for rank in 8 4 16; do
     echo "[train] LoRA rank=$rank..."
     python scripts/reranker/train.py \
         --lora_rank         $rank \
-        --epochs            2 \
+        --epochs            1 \
         --batch_size        1 \
         --grad_accum        32 \
         --max_length        256 \
-        --max_train_samples 500000 \
+        --max_train_samples 10000 \
         --seed              42
 done
 

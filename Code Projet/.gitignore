@@ -10,18 +10,21 @@ __pycache__/
 dist/
 build/
 
-# Données (trop volumineuses pour git je sais pas si c'est nécessaire de les ignorer mais bon...)
+# Données (trop volumineuses pour git)
 data/msmarco/corpus.jsonl
 data/msmarco/queries.jsonl
 data/msmarco/qrels/
 data/msmarco/_tmp/
 data/msmarco/bm25_index.pkl
+data/msmarco/*.npz
 
-# Résultats (générés automatiquement avec les notebooks)
+# Résultats (générés automatiquement avec les scripts)
 results/
+output/
 
 # Notebooks
 .ipynb_checkpoints/
+output.log
 
 # macOS
 *.DS_Store

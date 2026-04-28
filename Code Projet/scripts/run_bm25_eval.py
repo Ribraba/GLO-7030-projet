@@ -59,7 +59,9 @@ def main() -> None:
     print(f"Corpus : {len(corpus):,} passages | Requêtes : {len(queries):,} | Qrels : {len(qrels):,}")
 
     # --- Indexation ---
-    retriever = BM25Retriever(index_path=index_path)
+    import os
+    n_workers = int(os.environ.get("BM25_WORKERS", 1))
+    retriever = BM25Retriever(index_path=index_path, n_workers=n_workers)
     retriever.index(corpus)
 
     # --- Recherche ---

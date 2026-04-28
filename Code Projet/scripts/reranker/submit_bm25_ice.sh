@@ -6,9 +6,9 @@
 #SBATCH --job-name=bm25-baseline
 #SBATCH --account=ens-h26-glo4030-eq29
 #SBATCH --partition=batch_cpu
-#SBATCH --cpus-per-task=8
+#SBATCH --cpus-per-task=4
 #SBATCH --mem=48G
-#SBATCH --time=12:00:00
+#SBATCH --time=02:00:00
 #SBATCH --output=logs/bm25-%j.out
 #SBATCH --error=logs/bm25-%j.err
 #SBATCH --mail-type=END,FAIL
@@ -31,7 +31,6 @@ echo "=============================="
 # Supprime l'index corrompu si présent
 rm -f data/msmarco/bm25_index.pkl
 
-export BM25_WORKERS=8
 python scripts/run_bm25_eval.py
 
 echo "=============================="

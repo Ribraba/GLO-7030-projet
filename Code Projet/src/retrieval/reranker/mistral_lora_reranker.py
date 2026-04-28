@@ -107,6 +107,9 @@ class MistralLoRAReranker:
 
         self.model.eval()
 
+        # Récupère le device réel du modèle (utile avec device_map="auto")
+        self._model_device = next(self.model.parameters()).device
+
         # Mise en cache des ids de tokens yes/no pour éviter de les recalculer à chaque batch
         self._yes_ids = [
             self.tokenizer.encode(t, add_special_tokens=False)[0]
@@ -191,8 +194,8 @@ class MistralLoRAReranker:
             truncation=True,
             max_length=self.max_length,
         )
-        if self.device != "cuda":
-            enc = {k: v.to(self.device) for k, v in enc.items()}
+        # Envoie les tenseurs sur le device réel du modèle (gère device_map="auto")
+        enc = {k: v.to(self._model_device) for k, v in enc.items()}
 
         outputs = self.model(**enc)
         # Logits sur la dernière position du token, forme (batch, vocab)

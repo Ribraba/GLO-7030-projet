@@ -8,10 +8,10 @@ Workflow :
 
 Utilisation :
     # Avec le modèle fine-tuné
-    python scripts/eval_mistral_reranker.py --adapter_path results/mistral_lora_r8/best_checkpoint
+    python scripts/reranker/eval.py --adapter_path results/mistral_lora_r8/best_checkpoint
 
     # Zero-shot (modèle de base sans fine-tuning, pour comparaison)
-    python scripts/eval_mistral_reranker.py --zero_shot
+    python scripts/reranker/eval.py --zero_shot
 
     # Smoke test local sans GPU
     python scripts/eval_mistral_reranker.py --smoke_test

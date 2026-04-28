@@ -2,16 +2,16 @@
 Fine-tuning QLoRA de Mistral-7B-Instruct comme reranker pointwise sur MS MARCO.
 
 Utilisation (sur serveur GPU) :
-    python scripts/train_mistral_reranker.py --lora_rank 8          # run principal
-    python scripts/train_mistral_reranker.py --lora_rank 4          # ablation rank
-    python scripts/train_mistral_reranker.py --lora_rank 16         # ablation rank
-    python scripts/train_mistral_reranker.py --smoke_test           # test local sans GPU
+    python scripts/reranker/train.py --lora_rank 8          # run principal
+    python scripts/reranker/train.py --lora_rank 4          # ablation rank
+    python scripts/reranker/train.py --lora_rank 16         # ablation rank
+    python scripts/reranker/train.py --smoke_test           # test local sans GPU
 
 Artefacts produits dans results/mistral_lora_r{rank}/ :
-    config.json           — hyperparamètres complets du run
-    training_loss.json    — perte par step
+    config.json            — hyperparamètres complets du run
+    training_loss.json     — perte par step
     metrics_per_epoch.json — métriques par époque
-    best_checkpoint/      — poids LoRA du meilleur checkpoint
+    best_checkpoint/       — poids LoRA du meilleur checkpoint
 """
 
 import argparse

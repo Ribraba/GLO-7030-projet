@@ -29,6 +29,9 @@ if [ -f .env ]; then
     export $(grep -v '^#' .env | xargs)
 fi
 
+# ir_datasets télécharge ~8Go de données — /tmp est trop petit, on utilise $HOME
+export IR_DATASETS_HOME=$HOME/.ir_datasets
+
 echo "=============================="
 echo "Job ID   : $SLURM_JOB_ID"
 echo "Node     : $SLURM_NODELIST"

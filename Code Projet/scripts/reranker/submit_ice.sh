@@ -1,10 +1,8 @@
 #!/bin/bash
 # Script SLURM pour le cluster ICE de l'Université Laval
-# Soumettre avec : sbatch scripts/submit_ice.sh
+# Soumettre avec : sbatch scripts/reranker/submit_ice.sh
 # Surveiller     : sq
 # Annuler        : scancel <JobID>
-#
-# Ressources : 4 shards GPU (~8-16 Go VRAM), 16 Go RAM, 4 CPUs, 24h
 
 #SBATCH --job-name=mistral-reranker
 #SBATCH --account=ens-h26-glo4030-eq29
@@ -18,14 +16,12 @@
 #SBATCH --mail-type=END,FAIL
 #SBATCH --mail-user=ibrahim.hadjarab@gmail.com
 
-# --- Environnement ---
 module load enseignement/GLO-4030
 module load gcc arrow
 
 cd "$SLURM_SUBMIT_DIR"
 mkdir -p logs results
 
-# Charger le token HuggingFace depuis .env
 if [ -f .env ]; then
     export $(grep -v '^#' .env | xargs)
 fi
@@ -36,36 +32,42 @@ echo "Node     : $SLURM_NODELIST"
 echo "Début    : $(date)"
 echo "=============================="
 
-# --- Étapes 1-3 : Entraînement avec ablations sur le rang LoRA ---
-# BM25 est fait séparément via submit_bm25_ice.sh (trop de RAM pour ce job)
-# Paramètres ajustés pour tenir dans les shards ICE :
-#   batch_size=1 + grad_accum=32 → batch effectif = 32
-#   max_length=256 pour réduire la VRAM des activations
+# --- Entraînement — ablations sur le rang LoRA ---
+# batch_size=1 + grad_accum=32 → batch effectif = 32
+# max_length=256 pour réduire la VRAM
 
 for rank in 8 4 16; do
     echo "[train] LoRA rank=$rank..."
     python scripts/reranker/train.py \
-        --lora_rank      $rank \
-        --epochs         2 \
-        --batch_size     1 \
-        --grad_accum     32 \
-        --max_length     256 \
+        --lora_rank         $rank \
+        --epochs            2 \
+        --batch_size        1 \
+        --grad_accum        32 \
+        --max_length        256 \
         --max_train_samples 500000 \
-        --seed           42
+        --seed              42
 done
 
-# --- Étape 5 : Évaluation des 3 checkpoints + zero-shot ---
+# --- Évaluation ---
+# top_k_first=50 (au lieu de 100) + batch_size=8 → ~4× plus rapide
+# Estimation : ~5s/requête × 6980 = ~10h par run, 4 runs = ~17h < 24h
+
 for rank in 4 8 16; do
     echo "[eval] rank=$rank..."
     python scripts/reranker/eval.py \
         --adapter_path results/mistral_lora_r${rank}/best_checkpoint \
         --lora_rank    $rank \
-        --batch_size   4 \
+        --top_k_first  50 \
+        --batch_size   8 \
         --max_length   256
 done
 
-echo "[eval] zero-shot (modèle de base sans fine-tuning)..."
-python scripts/reranker/eval.py --zero_shot --max_length 256
+echo "[eval] zero-shot..."
+python scripts/reranker/eval.py \
+    --zero_shot \
+    --top_k_first 50 \
+    --batch_size  8 \
+    --max_length  256
 
 echo "=============================="
 echo "Fin : $(date)"

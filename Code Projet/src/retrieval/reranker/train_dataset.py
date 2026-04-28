@@ -6,17 +6,20 @@ Label 1 = pertinent ("yes"), label 0 = non pertinent ("no").
 
 Source : "sentence-transformers/msmarco-hard-negatives" sur HuggingFace.
 Chargé en mode streaming — aucun téléchargement complet nécessaire.
-Token HuggingFace lu depuis config.yaml ou la variable d'environnement HF_TOKEN.
+
+Token HuggingFace : copier .env.example → .env et renseigner HF_TOKEN.
 """
 
 from __future__ import annotations
 
-import itertools
 import os
 import random
 from typing import Dict, List, Optional
 
+from dotenv import load_dotenv
 from torch.utils.data import Dataset
+
+load_dotenv()  # charge .env si présent, sans erreur si absent
 
 
 PROMPT_TEMPLATE = (
@@ -26,19 +29,9 @@ PROMPT_TEMPLATE = (
 )
 
 
-def _get_hf_token(config_path: str = "config.yaml") -> Optional[str]:
-    """Lit le token HuggingFace depuis config.yaml, sinon depuis HF_TOKEN."""
-    token = os.environ.get("HF_TOKEN")
-    if token:
-        return token
-    try:
-        import yaml
-        with open(config_path) as f:
-            cfg = yaml.safe_load(f)
-        token = cfg.get("huggingface", {}).get("token")
-        return token if token and token != "null" else None
-    except Exception:
-        return None
+def _get_hf_token() -> Optional[str]:
+    """Lit le token HuggingFace depuis .env (via HF_TOKEN)."""
+    return os.environ.get("HF_TOKEN") or None
 
 
 class MSMarcoRerankerDataset(Dataset):
@@ -61,11 +54,10 @@ class MSMarcoRerankerDataset(Dataset):
         max_samples: Optional[int] = None,
         max_passage_len: int = 800,
         seed: int = 42,
-        config_path: str = "config.yaml",
     ) -> None:
         self.max_passage_len = max_passage_len
         rng = random.Random(seed)
-        token = _get_hf_token(config_path)
+        token = _get_hf_token()
 
         stream = self._stream_hf(split, token)
         examples: List[Dict] = []

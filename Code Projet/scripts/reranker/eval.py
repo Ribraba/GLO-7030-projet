@@ -102,7 +102,8 @@ def main() -> None:
 
     print(f"\n[Étage 1] Chargement résultats BM25 depuis {bm25_results_path}...")
     raw         = _json.loads(bm25_results_path.read_text())
-    bm25_results = {qid: [tuple(p) for p in pairs] for qid, pairs in raw.items()}
+    # Filtre aux top_k_first candidats — réduit le nombre de passages à scorer par Mistral
+    bm25_results = {qid: [tuple(p) for p in pairs[:args.top_k_first]] for qid, pairs in raw.items()}
 
     metrics_bm25 = evaluate_run(qrels, bm25_results, ks=[10, 50, 100])
     print("Métriques BM25 :")

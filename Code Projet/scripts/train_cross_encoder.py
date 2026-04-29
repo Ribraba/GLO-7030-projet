@@ -132,7 +132,7 @@ def main():
     model.fit(
         train_dataloader=train_dataloader,
         epochs=args.epochs,
-        lr=args.lr,
+        optimizer_params={"lr": args.lr},
         warmup_steps=warmup_steps,
         show_progress_bar=True,
     )

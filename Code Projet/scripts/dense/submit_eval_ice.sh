@@ -27,6 +27,11 @@ echo "=============================="
 echo "Job BGE eval | Début : $(date)"
 echo "=============================="
 
+# Copie le .npz vers le stockage local du nœud (évite les blocages CephFS)
+echo "Copie des embeddings vers /tmp..."
+cp data/msmarco/dense_embeddings_bge-large-en-v1.5.npz /tmp/bge_embeddings.npz
+echo "Copie terminée."
+
 python3 - <<'EOF'
 import sys, json, numpy as np, random
 from pathlib import Path
@@ -47,7 +52,7 @@ print(f'Corpus subset : {len(corpus):,} passages | Requêtes : {len(queries):,}'
 
 retriever = DenseRetriever(
     model_name='BAAI/bge-large-en-v1.5',
-    embeddings_cache='data/msmarco/dense_embeddings_bge-large-en-v1.5.npz'
+    embeddings_cache='/tmp/bge_embeddings.npz'  # stockage local, pas réseau
 )
 retriever.index(corpus)
 

@@ -51,6 +51,8 @@ def parse_args() -> argparse.Namespace:
                    help="Rang LoRA utilisé — sert uniquement pour nommer le dossier de résultats")
     p.add_argument("--smoke_test",    action="store_true",
                    help="Évalue sur 50 requêtes seulement avec opt-125m")
+    p.add_argument("--max_queries",   type=int, default=None,
+                   help="Limite le nombre de requêtes évaluées (ex: 500 pour aller vite)")
     return p.parse_args()
 
 
@@ -74,6 +76,12 @@ def main() -> None:
 
     if args.smoke_test:
         subset_qids = list(queries.keys())[:50]
+        queries = {qid: queries[qid] for qid in subset_qids}
+        qrels   = {qid: qrels[qid]   for qid in subset_qids if qid in qrels}
+    elif args.max_queries:
+        import random as _random
+        _random.seed(42)
+        subset_qids = _random.sample(list(queries.keys()), min(args.max_queries, len(queries)))
         queries = {qid: queries[qid] for qid in subset_qids}
         qrels   = {qid: qrels[qid]   for qid in subset_qids if qid in qrels}
 

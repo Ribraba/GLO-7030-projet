@@ -69,7 +69,7 @@ class DenseRetriever(BaseRetriever):
 
         self.corpus_embeddings = self.model.encode(
             passages_texts,
-            batch_size=128,
+            batch_size=512,
             convert_to_numpy=True,
             show_progress_bar=True,
         )

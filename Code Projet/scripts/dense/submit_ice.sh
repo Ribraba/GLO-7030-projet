@@ -8,7 +8,7 @@
 #SBATCH --gres=shard:4
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=32G
-#SBATCH --time=06:00:00
+#SBATCH --time=24:00:00
 #SBATCH --output=logs/dense-%j.out
 #SBATCH --error=logs/dense-%j.err
 #SBATCH --mail-type=END,FAIL

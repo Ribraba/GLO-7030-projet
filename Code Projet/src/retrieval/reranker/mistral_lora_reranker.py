@@ -40,7 +40,9 @@ class MistralLoRAReranker:
       - Le modèle de base seul pour une comparaison zero-shot
 
     Utilisation :
-        reranker = MistralLoRAReranker(adapter_path="results/mistral_lora_r8/best_checkpoint")
+        reranker = MistralLoRAReranker(
+            adapter_path="results/mistral/training/mistral_lora_r8/best_checkpoint"
+        )
         reranker.load()
         results = reranker.rerank(bm25_results, corpus, queries, top_k=10)
     """

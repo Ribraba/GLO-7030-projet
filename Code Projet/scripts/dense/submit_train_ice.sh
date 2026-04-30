@@ -42,7 +42,7 @@ python scripts/dense/train_biencoder.py \
     --lr 2e-5 \
     --max_seq_length 128 \
     --seed 42 \
-    --output_dir results/bge_base_biencoder_ft \
+    --output_dir results/dense/training/bge_base_biencoder_ft \
     --save_training_examples
 
 echo "=============================="

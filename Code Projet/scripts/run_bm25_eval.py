@@ -72,7 +72,7 @@ def main() -> None:
         print(f"  {name}: {value:.4f}")
 
     # --- Sauvegarde des artefacts ---
-    run_dir = f"results/bm25_{dataset_name}_{split}"
+    run_dir = f"results/baselines/bm25_{dataset_name}_{split}"
     run_config = {
         "dataset": dataset_name,
         "split": split,

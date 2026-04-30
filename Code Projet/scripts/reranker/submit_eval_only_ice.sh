@@ -35,7 +35,7 @@ echo "=============================="
 
 echo "[eval] rank=8 — résultat principal (6980 requêtes)..."
 python scripts/reranker/eval.py \
-    --adapter_path results/mistral_lora_r8/best_checkpoint \
+    --adapter_path results/mistral/training/mistral_lora_r8/best_checkpoint \
     --lora_rank    8 \
     --top_k_first  20 \
     --batch_size   8 \
@@ -52,7 +52,7 @@ python scripts/reranker/eval.py \
 
 echo "[ablation] rank=4 (500 requêtes)..."
 python scripts/reranker/eval.py \
-    --adapter_path results/mistral_lora_r4/best_checkpoint \
+    --adapter_path results/mistral/training/mistral_lora_r4/best_checkpoint \
     --lora_rank    4 \
     --top_k_first  20 \
     --batch_size   8 \
@@ -61,7 +61,7 @@ python scripts/reranker/eval.py \
 
 echo "[ablation] rank=16 (500 requêtes)..."
 python scripts/reranker/eval.py \
-    --adapter_path results/mistral_lora_r16/best_checkpoint \
+    --adapter_path results/mistral/training/mistral_lora_r16/best_checkpoint \
     --lora_rank    16 \
     --top_k_first  20 \
     --batch_size   8 \

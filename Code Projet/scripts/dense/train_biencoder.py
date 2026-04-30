@@ -16,7 +16,7 @@ Utilisation :
         --max_train_samples 50000 \
         --epochs 1 \
         --batch_size 8 \
-        --output_dir results/bge_biencoder_ft
+        --output_dir results/dense/training/bge_biencoder_ft
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--warmup_ratio", type=float, default=0.1)
     parser.add_argument("--max_seq_length", type=int, default=256)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--output_dir", default="results/bge_biencoder_ft")
+    parser.add_argument("--output_dir", default="results/dense/training/bge_biencoder_ft")
     parser.add_argument(
         "--save_training_examples",
         action="store_true",

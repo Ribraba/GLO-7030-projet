@@ -51,7 +51,7 @@ print(f'Corpus subset : {len(corpus):,} passages | Requêtes : {len(queries):,}'
 
 retriever = DenseRetriever(
     model_name='BAAI/bge-base-en-v1.5',
-    model_path='results/bge_base_biencoder_ft/best_checkpoint',
+    model_path='results/dense/training/bge_base_biencoder_ft/best_checkpoint',
     embeddings_cache='/tmp/bge_base_ft_subset10_embeddings.npz'
 )
 retriever.index(corpus)
@@ -84,14 +84,14 @@ print('\n=== Métriques BGE-base fine-tuné (subset 10%) ===')
 for key, value in metrics.items():
     print(f'  {key}: {value:.4f}')
 
-run_dir = Path('results/dense_bge_base_ft_subset10_msmarco_dev')
+run_dir = Path('results/dense/evaluation/dense_bge_base_ft_subset10_msmarco_dev')
 run_dir.mkdir(parents=True, exist_ok=True)
 
 config = {
     'dataset': 'msmarco',
     'split': 'dev',
     'model': 'BAAI/bge-base-en-v1.5',
-    'model_path': 'results/bge_base_biencoder_ft/best_checkpoint',
+    'model_path': 'results/dense/training/bge_base_biencoder_ft/best_checkpoint',
     'subset_pct': 0.1,
     'seed': 42,
     'n_queries': len(queries),

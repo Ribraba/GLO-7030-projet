@@ -1,0 +1,129 @@
+==============================
+Job eval Mistral | Début : Wed Apr 29 05:32:49 PM EDT 2026
+==============================
+[eval] rank=8 — résultat principal (6980 requêtes)...
+=== Évaluation Mistral-7B LoRA | Dataset : msmarco | Split : dev ===
+Requêtes : 6,980
+
+[Étage 1] Chargement résultats BM25 depuis results/bm25_msmarco_dev/run.json...
+Métriques BM25 :
+  MRR@10: 0.1697
+  nDCG@10: 0.2127
+  Recall@10: 0.3578
+  Recall@50: 0.4371
+  Recall@100: 0.4371
+
+Chargement de 130,612 passages (top-100 BM25 uniquement)...
+
+[Étage 2] Mistral reranker...
+Chargement du tokenizer depuis mistralai/Mistral-7B-Instruct-v0.2...
+Chargement du modèle depuis mistralai/Mistral-7B-Instruct-v0.2...
+Chargement de l'adaptateur LoRA depuis results/mistral_lora_r8/best_checkpoint...
+Modèle prêt.
+
+Métriques Mistral reranker :
+  MRR@10: 0.2748
+  nDCG@10: 0.3099
+  Recall@10: 0.4275
+  Latence moyenne : 1862.5 ms/requête
+
+  ΔnDCG@10 vs BM25 : +0.0972
+  ΔMRR@10  vs BM25 : +0.1050
+Artefacts sauvegardés dans results/mistral_r8_msmarco_dev/
+
+Run complet. Résultats dans : results/mistral_r8_msmarco_dev/
+[eval] zero-shot — baseline LLM (6980 requêtes)...
+=== Évaluation Mistral-7B LoRA | Dataset : msmarco | Split : dev ===
+Requêtes : 6,980
+
+[Étage 1] Chargement résultats BM25 depuis results/bm25_msmarco_dev/run.json...
+Métriques BM25 :
+  MRR@10: 0.1697
+  nDCG@10: 0.2127
+  Recall@10: 0.3578
+  Recall@50: 0.4371
+  Recall@100: 0.4371
+
+Chargement de 130,612 passages (top-100 BM25 uniquement)...
+
+[Étage 2] Mistral reranker...
+Chargement du tokenizer depuis mistralai/Mistral-7B-Instruct-v0.2...
+Chargement du modèle depuis mistralai/Mistral-7B-Instruct-v0.2...
+Modèle prêt.
+
+Métriques Mistral reranker :
+  MRR@10: 0.2043
+  nDCG@10: 0.2457
+  Recall@10: 0.3843
+  Latence moyenne : 1723.5 ms/requête
+
+  ΔnDCG@10 vs BM25 : +0.0330
+  ΔMRR@10  vs BM25 : +0.0346
+Artefacts sauvegardés dans results/mistral_zero_shot_msmarco_dev/
+
+Run complet. Résultats dans : results/mistral_zero_shot_msmarco_dev/
+[ablation] rank=4 (500 requêtes)...
+=== Évaluation Mistral-7B LoRA | Dataset : msmarco | Split : dev ===
+Requêtes : 500
+
+[Étage 1] Chargement résultats BM25 depuis results/bm25_msmarco_dev/run.json...
+Métriques BM25 :
+  MRR@10: 0.1648
+  nDCG@10: 0.2047
+  Recall@10: 0.3412
+  Recall@50: 0.4207
+  Recall@100: 0.4207
+
+Chargement de 130,612 passages (top-100 BM25 uniquement)...
+
+[Étage 2] Mistral reranker...
+Chargement du tokenizer depuis mistralai/Mistral-7B-Instruct-v0.2...
+Chargement du modèle depuis mistralai/Mistral-7B-Instruct-v0.2...
+Chargement de l'adaptateur LoRA depuis results/mistral_lora_r4/best_checkpoint...
+Modèle prêt.
+
+Métriques Mistral reranker :
+  MRR@10: 0.2676
+  nDCG@10: 0.3000
+  Recall@10: 0.4067
+  Latence moyenne : 2635.9 ms/requête
+
+  ΔnDCG@10 vs BM25 : +0.0953
+  ΔMRR@10  vs BM25 : +0.1028
+Artefacts sauvegardés dans results/mistral_r4_msmarco_dev/
+
+Run complet. Résultats dans : results/mistral_r4_msmarco_dev/
+[ablation] rank=16 (500 requêtes)...
+=== Évaluation Mistral-7B LoRA | Dataset : msmarco | Split : dev ===
+Requêtes : 500
+
+[Étage 1] Chargement résultats BM25 depuis results/bm25_msmarco_dev/run.json...
+Métriques BM25 :
+  MRR@10: 0.1648
+  nDCG@10: 0.2047
+  Recall@10: 0.3412
+  Recall@50: 0.4207
+  Recall@100: 0.4207
+
+Chargement de 130,612 passages (top-100 BM25 uniquement)...
+
+[Étage 2] Mistral reranker...
+Chargement du tokenizer depuis mistralai/Mistral-7B-Instruct-v0.2...
+Chargement du modèle depuis mistralai/Mistral-7B-Instruct-v0.2...
+Chargement de l'adaptateur LoRA depuis results/mistral_lora_r16/best_checkpoint...
+Modèle prêt.
+
+Métriques Mistral reranker :
+  MRR@10: 0.2697
+  nDCG@10: 0.3027
+  Recall@10: 0.4107
+  Latence moyenne : 1878.0 ms/requête
+
+  ΔnDCG@10 vs BM25 : +0.0980
+  ΔMRR@10  vs BM25 : +0.1049
+Artefacts sauvegardés dans results/mistral_r16_msmarco_dev/
+
+Run complet. Résultats dans : results/mistral_r16_msmarco_dev/
+==============================
+Fin : Thu Apr 30 01:15:56 AM EDT 2026
+==============================

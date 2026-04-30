@@ -63,7 +63,7 @@ done
 for rank in 4 8 16; do
     echo "[eval] rank=$rank..."
     python scripts/reranker/eval.py \
-        --adapter_path results/mistral_lora_r${rank}/best_checkpoint \
+        --adapter_path results/mistral/training/mistral_lora_r${rank}/best_checkpoint \
         --lora_rank    $rank \
         --top_k_first  50 \
         --batch_size   8 \

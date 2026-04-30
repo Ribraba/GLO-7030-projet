@@ -8,7 +8,7 @@ Workflow :
 
 Utilisation :
     # Avec le modèle fine-tuné
-    python scripts/reranker/eval.py --adapter_path results/mistral_lora_r8/best_checkpoint
+    python scripts/reranker/eval.py --adapter_path results/mistral/training/mistral_lora_r8/best_checkpoint
 
     # Zero-shot (modèle de base sans fine-tuning, pour comparaison)
     python scripts/reranker/eval.py --zero_shot
@@ -91,7 +91,7 @@ def main() -> None:
     # On évite de charger les 8,8M passages en mémoire — trop de RAM.
     # Le job submit_bm25_ice.sh a sauvegardé run.json avec les top-100 par requête.
     import json as _json
-    bm25_run_dir      = f"results/bm25_{dataset_name}_{split}"
+    bm25_run_dir      = f"results/baselines/bm25_{dataset_name}_{split}"
     bm25_results_path = Path(bm25_run_dir) / "run.json"
 
     if not bm25_results_path.exists():
@@ -153,7 +153,7 @@ def main() -> None:
 
     # --- Sauvegarde des artefacts ---
     suffix = "zero_shot" if args.zero_shot else f"r{args.lora_rank}"
-    run_dir = f"results/mistral_{suffix}_{dataset_name}_{split}"
+    run_dir = f"results/mistral/evaluation/mistral_{suffix}_{dataset_name}_{split}"
 
     run_config = {
         "dataset": dataset_name,

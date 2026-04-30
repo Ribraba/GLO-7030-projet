@@ -7,7 +7,7 @@ Utilisation (sur serveur GPU) :
     python scripts/reranker/train.py --lora_rank 16         # ablation rank
     python scripts/reranker/train.py --smoke_test           # test local sans GPU
 
-Artefacts produits dans results/mistral_lora_r{rank}/ :
+Artefacts produits dans results/mistral/training/mistral_lora_r{rank}/ :
     config.json            — hyperparamètres complets du run
     training_loss.json     — perte par step
     metrics_per_epoch.json — métriques par époque
@@ -190,7 +190,7 @@ def train(args) -> None:
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
     run_name   = "smoke_test" if args.smoke_test else f"mistral_lora_r{args.lora_rank}"
-    output_dir = Path(args.output_dir or f"results/{run_name}")
+    output_dir = Path(args.output_dir or f"results/mistral/training/{run_name}")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     (output_dir / "config.json").write_text(json.dumps(vars(args), indent=2))

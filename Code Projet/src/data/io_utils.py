@@ -42,14 +42,21 @@ def load_queries_jsonl(path: str) -> Dict[str, Query]:
 
 
 def load_qrels_tsv(path: str) -> Qrels:
-    """Charge les qrels depuis un fichier TSV (qid TAB pid TAB score)."""
+    """
+    Charge les qrels depuis un fichier TSV.
+    Supporte le format BEIR 3 colonnes (qid, pid, score) et le format TREC
+    4 colonnes (qid, 0, pid, score) utilisé par MS MARCO.
+    """
     qrels: Qrels = {}
     with open(path, "r", encoding="utf-8") as f:
         reader = csv.reader(f, delimiter="\t")
         for row in reader:
-            if len(row) < 3:
+            if len(row) == 4:
+                qid, pid, score = row[0], row[2], row[3]
+            elif len(row) == 3:
+                qid, pid, score = row[0], row[1], row[2]
+            else:
                 continue
-            qid, pid, score = row[0], row[1], row[2]
             qrels.setdefault(qid, {})[pid] = int(score)
     return qrels
 

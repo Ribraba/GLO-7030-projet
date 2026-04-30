@@ -8,8 +8,8 @@
 #SBATCH --partition=batch_gpu
 #SBATCH --gres=shard:4
 #SBATCH --cpus-per-task=4
-#SBATCH --mem=16G
-#SBATCH --time=04:00:00
+#SBATCH --mem=32G
+#SBATCH --time=12:00:00
 #SBATCH --output=logs/dense-eval-%j.out
 #SBATCH --error=logs/dense-eval-%j.err
 #SBATCH --mail-type=END,FAIL

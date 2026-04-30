@@ -35,14 +35,14 @@ echo "Node          : $SLURM_NODELIST"
 echo "=============================="
 
 python scripts/dense/train_biencoder.py \
-    --model BAAI/bge-large-en-v1.5 \
+    --model BAAI/bge-base-en-v1.5 \
     --max_train_samples 20000 \
     --epochs 1 \
     --batch_size 2 \
     --lr 2e-5 \
     --max_seq_length 128 \
     --seed 42 \
-    --output_dir results/bge_biencoder_ft \
+    --output_dir results/bge_base_biencoder_ft \
     --save_training_examples
 
 echo "=============================="

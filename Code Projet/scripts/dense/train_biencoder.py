@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import sys
 from pathlib import Path
@@ -32,6 +33,9 @@ import numpy as np
 import torch
 from sentence_transformers import InputExample, SentenceTransformer, losses
 from torch.utils.data import DataLoader
+
+# Désactive explicitement les intégrations de reporting externes sur ICE.
+os.environ.setdefault("WANDB_DISABLED", "true")
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent

@@ -27,6 +27,7 @@ mkdir -p $HOME/tmp $HOME/.ir_datasets
 export TMPDIR=$HOME/tmp
 export IR_DATASETS_HOME=$HOME/.ir_datasets
 export WANDB_DISABLED=true
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
 echo "=============================="
 echo "Job BGE train | Début : $(date)"
@@ -35,11 +36,11 @@ echo "=============================="
 
 python scripts/dense/train_biencoder.py \
     --model BAAI/bge-large-en-v1.5 \
-    --max_train_samples 50000 \
+    --max_train_samples 20000 \
     --epochs 1 \
-    --batch_size 8 \
+    --batch_size 2 \
     --lr 2e-5 \
-    --max_seq_length 256 \
+    --max_seq_length 128 \
     --seed 42 \
     --output_dir results/bge_biencoder_ft \
     --save_training_examples

@@ -26,6 +26,7 @@ mkdir -p logs results
 mkdir -p $HOME/tmp $HOME/.ir_datasets
 export TMPDIR=$HOME/tmp
 export IR_DATASETS_HOME=$HOME/.ir_datasets
+export WANDB_DISABLED=true
 
 echo "=============================="
 echo "Job BGE train | Début : $(date)"

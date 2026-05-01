@@ -1,0 +1,18 @@
+# Fichiers de données volumineux
+*.npz
+*.npy
+*.pkl
+*.bin
+
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/

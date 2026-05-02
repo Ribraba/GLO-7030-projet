@@ -42,9 +42,10 @@ python scripts/train_cross_encoder.py \
     --model              BAAI/bge-reranker-v2-m3 \
     --max_train_triplets 5000 \
     --epochs             1 \
-    --batch_size         2 \
+    --batch_size         1 \
     --lr                 2e-5 \
-    --max_seq_length     256 \
+    --max_seq_length     128 \
+    --fp16 \
     --seed               42 \
     --output_dir         results/cross_encoder/training/bge_reranker_ft
 

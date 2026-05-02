@@ -31,6 +31,7 @@ def parse_args():
     parser.add_argument("--warmup_ratio", type=float, default=0.1, help="Ratio warmup")
     parser.add_argument("--output_dir", default="results/bge_reranker_ft", help="Répertoire de sortie")
     parser.add_argument("--seed", type=int, default=42, help="Seed random")
+    parser.add_argument("--fp16", action="store_true", help="Entraînement en mixed precision fp16")
     return parser.parse_args()
 
 
@@ -47,6 +48,7 @@ def main():
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print(f"Device: {device}")
+    print(f"FP16: {args.fp16}")
 
     output_dir = PROJECT_ROOT / args.output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -77,6 +79,7 @@ def main():
         warmup_steps=warmup_steps,
         show_progress_bar=True,
         output_path=str(output_dir / "best_checkpoint"),
+        fp16=args.fp16,
     )
 
     summary = {

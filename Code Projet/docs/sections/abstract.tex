@@ -1,0 +1,5 @@
+Ce projet vise à concevoir un moteur de recherche sémantique capable de retrouver des passages pertinents à partir d’une question en langage naturel. Contrairement aux approches classiques basées sur des mots-clés, notre système exploite des représentations vectorielles apprises afin de capturer le sens des textes.
+
+Nous proposons une architecture modulaire combinant plusieurs approches complémentaires : une baseline BM25, un modèle dense de type bi-encoder basé sur BGE, un modèle de réordonnancement (cross-encoder), ainsi que des techniques avancées telles que la distillation et la fusion hybride (Reciprocal Rank Fusion). En complément, un modèle de type LLM (Mistral-7B) est fine-tuné avec LoRA pour améliorer le classement final.
+
+Les expériences sont réalisées sur le dataset MS MARCO et évaluées à l’aide de métriques standards (MRR@10, Recall@100, nDCG@10).

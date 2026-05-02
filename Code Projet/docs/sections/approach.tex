@@ -1,0 +1,67 @@
+Notre système de recherche de passages est organisé selon une architecture modulaire en plusieurs stages. Le premier stage est un retriever rapide (BM25 ou dense) qui parcourt l'ensemble du corpus pour produire une liste de candidats. Les stages suivants, décrits dans les sections ultérieures, affinent ce classement initial. Cette section détaille les deux premiers composants du pipeline~: la baseline BM25 et le dense retriever bi-encodeur.
+
+\subsection{Architecture globale du pipeline}
+
+\begin{figure}[thpb]
+  \centering
+  % \includegraphics[width=\columnwidth]{figures/pipeline.pdf}
+  \framebox{\parbox{3in}{Pipeline~: Corpus $\rightarrow$ Retriever (BM25 ou Dense) $\rightarrow$ Top-$K$ candidats $\rightarrow$ Reranker $\rightarrow$ Résultats finaux}}
+  \caption{Architecture générale du pipeline de recherche de passages.}
+  \label{fig:pipeline}
+\end{figure}
+
+Le corpus MS MARCO contient environ 8,8 millions de passages. Pour chaque requête, le retriever produit une liste ordonnée de $K=100$ candidats qui sont ensuite transmis aux étapes de re-ranking. L'évaluation est unifiée via un module partagé calculant MRR@10, Recall@100 et nDCG@10 sur le split de développement (6\,980 requêtes).
+
+\subsection{Baseline BM25}
+
+\subsubsection{Principe}
+
+BM25~\cite{Robertson2009} est un modèle de pondération probabiliste qui attribue à chaque paire (requête $q$, passage $d$) un score basé sur la fréquence des termes de la requête dans le passage, pondérée par leur rareté dans la collection. Le score est calculé comme~:
+
+$$
+\text{BM25}(q, d) = \sum_{t \in q} \text{IDF}(t) \cdot \frac{f(t,d)\,(k_1+1)}{f(t,d) + k_1\!\left(1 - b + b\,\frac{|d|}{\overline{|d|}}\right)}
+$$
+
+où $f(t,d)$ est la fréquence du terme $t$ dans le passage $d$, $|d|$ la longueur du passage, $\overline{|d|}$ la longueur moyenne des passages, et $k_1=1.5$, $b=0.75$ les hyperparamètres standard.
+
+\subsubsection{Implémentation}
+
+Nous utilisons la bibliothèque \texttt{rank\_bm25} pour construire l'index inversé sur l'ensemble des 8,8M passages. Le corpus est tokenisé par simple découpage sur les espaces après mise en minuscules. L'index est construit une seule fois puis réutilisé pour toutes les requêtes.
+
+Pour chaque requête, le retriever retourne les 1\,000 premiers passages (\texttt{top-1000}) afin de maximiser le Recall@100 fourni aux étapes suivantes. Le format de sortie suit la convention commune du projet~:
+
+\begin{verbatim}
+results = {qid: [(pid, score), ...]}
+\end{verbatim}
+
+BM25 constitue notre point de comparaison de référence. Toutes les approches suivantes sont évaluées par rapport à ses performances sur le split de développement.
+
+\subsection{Dense Retrieval (bi-encodeur BGE)}
+
+\subsubsection{Architecture bi-encodeur}
+
+Le dense retrieval repose sur l'architecture bi-encodeur~\cite{Karpukhin2020}~: deux encodeurs Transformer distincts, l'un pour la requête $q$ et l'autre pour le passage $d$, produisent indépendamment des représentations vectorielles denses $\mathbf{e}_q$ et $\mathbf{e}_d$. La pertinence est ensuite estimée par similarité cosinus~:
+
+$$
+s(q, d) = \frac{\mathbf{e}_q \cdot \mathbf{e}_d}{\|\mathbf{e}_q\| \cdot \|\mathbf{e}_d\|}
+$$
+
+Cette décomposition permet de pré-calculer et d'indexer les représentations de tous les passages hors ligne, rendant la recherche au moment de l'inférence extrêmement rapide.
+
+\subsubsection{Modèle de base~: BGE-large-en-v1.5}
+
+Nous utilisons BGE-large-en-v1.5~\cite{Xiao2023} comme encodeur de base. Ce modèle de 336M paramètres produit des vecteurs de dimension 1024 normalisés sur la sphère unité. Il est pré-entraîné en plusieurs phases successives~: d'abord un pré-entraînement contrastif non supervisé sur un large corpus de paires textuelles, puis un fine-tuning supervisé avec des négatifs difficiles (\emph{hard negatives}) sélectionnés par un cross-encoder. Cette stratégie d'entraînement progressive explique ses performances supérieures à celles des modèles basés sur BERT standard.
+
+\subsubsection{Fine-tuning sur MS MARCO}
+
+Le fine-tuning du bi-encodeur est réalisé sur les paires (requête, passage pertinent) du split d'entraînement de MS MARCO (532\,761 requêtes), en utilisant une fonction de perte contrastive InfoNCE avec des négatifs \emph{in-batch}. Pour chaque requête $q_i$ d'un batch de taille $N$, les passages pertinents des autres requêtes du batch servent de négatifs~:
+
+$$
+\mathcal{L} = -\frac{1}{N}\sum_{i=1}^{N} \log \frac{\exp(s(q_i, d_i^+)/\tau)}{\sum_{j=1}^{N} \exp(s(q_i, d_j)/\tau)}
+$$
+
+où $d_i^+$ est le passage pertinent associé à $q_i$ et $\tau$ la température.
+
+\subsubsection{Indexation et recherche}
+
+Une fois le fine-tuning terminé, les représentations de l'ensemble des 8,8M passages sont calculées par batch et stockées dans un index FAISS~\cite{Johnson2021} avec quantification exacte (IndexFlatIP). La recherche d'un top-100 pour une requête se fait en quelques millisecondes grâce à la recherche par produit scalaire maximum (MIPS).

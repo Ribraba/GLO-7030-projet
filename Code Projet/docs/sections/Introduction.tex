@@ -1,0 +1,31 @@
+La recherche d’information est un problème fondamental en traitement automatique du langage naturel. Les moteurs de recherche traditionnels, basés sur des correspondances lexicales comme BM25, présentent des limites importantes lorsqu’il s’agit de comprendre le sens réel d’une requête.
+
+Dans ce projet, nous nous intéressons à la tâche de passage retrieval, où l’objectif est de retrouver les passages les plus pertinents pour répondre à une question donnée. Ce problème peut être formulé comme une tâche de classement, où les documents doivent être ordonnés de manière à placer les réponses correctes en tête de liste.
+
+Avec l’essor des modèles de type Transformer, les approches basées sur des représentations denses ont permis des avancées significatives. Toutefois, plusieurs défis subsistent :
+\begin{itemize}
+\item Efficacité vs performance
+\item Qualité du classement final
+\item Coût computationnel
+\end{itemize}
+
+\subsection{Données}
+Nous évaluons notre système sur MS MARCO Passage Ranking, un jeu de données très utilisé en recherche d’information. Il contient environ 8,8 millions de passages provenant de pages web, ainsi que des questions réelles posées par des utilisateurs de Bing.
+
+Chaque question est associée à un ou plusieurs passages considérés comme pertinents par des annotateurs humains.
+
+Le jeu de données est divisé en trois parties :
+\begin{itemize}
+\item entraînement : 532 761 requêtes
+\item développement : 6 980 requêtes
+\item test : 6 837 requêtes
+\end{itemize}
+
+
+Une particularité importante de ce dataset est qu’il y a très peu de réponses annotées par question : en moyenne, seulement 1,1 passage pertinent par requête. Cela signifie que d’autres passages corrects peuvent exister, mais ne sont pas étiquetés.
+
+Cela rend l’évaluation plus difficile, mais c’est plus proche d’un cas réel, où annoter toutes les bonnes réponses coûte cher.
+
+Dans notre projet, toutes les évaluations intermédiaires sont faites sur le jeu de développement.
+
+

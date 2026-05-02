@@ -16,13 +16,7 @@ Le corpus MS MARCO contient environ 8,8 millions de passages. Pour chaque requê
 
 \subsubsection{Principe}
 
-BM25~\cite{Robertson2009} est un modèle de pondération probabiliste qui attribue à chaque paire (requête $q$, passage $d$) un score basé sur la fréquence des termes de la requête dans le passage, pondérée par leur rareté dans la collection. Le score est calculé comme~:
-
-$$
-\text{BM25}(q, d) = \sum_{t \in q} \text{IDF}(t) \cdot \frac{f(t,d)\,(k_1+1)}{f(t,d) + k_1\!\left(1 - b + b\,\frac{|d|}{\overline{|d|}}\right)}
-$$
-
-où $f(t,d)$ est la fréquence du terme $t$ dans le passage $d$, $|d|$ la longueur du passage, $\overline{|d|}$ la longueur moyenne des passages, et $k_1=1.5$, $b=0.75$ les hyperparamètres standard.
+BM25~\cite{Robertson2009} est un modèle de pondération probabiliste qui attribue à chaque paire (requête, passage) un score basé sur la fréquence des termes de la requête dans le passage, pondérée par leur rareté dans la collection. Les hyperparamètres standard $k_1=1.5$ et $b=0.75$ contrôlent respectivement la saturation de la fréquence des termes et la normalisation par la longueur du passage.
 
 \subsubsection{Implémentation}
 
@@ -40,13 +34,7 @@ BM25 constitue notre point de comparaison de référence. Toutes les approches s
 
 \subsubsection{Architecture bi-encodeur}
 
-Le dense retrieval repose sur l'architecture bi-encodeur~\cite{Karpukhin2020}~: deux encodeurs Transformer distincts, l'un pour la requête $q$ et l'autre pour le passage $d$, produisent indépendamment des représentations vectorielles denses $\mathbf{e}_q$ et $\mathbf{e}_d$. La pertinence est ensuite estimée par similarité cosinus~:
-
-$$
-s(q, d) = \frac{\mathbf{e}_q \cdot \mathbf{e}_d}{\|\mathbf{e}_q\| \cdot \|\mathbf{e}_d\|}
-$$
-
-Cette décomposition permet de pré-calculer et d'indexer les représentations de tous les passages hors ligne, rendant la recherche au moment de l'inférence extrêmement rapide.
+Le dense retrieval repose sur l'architecture bi-encodeur~\cite{Karpukhin2020}~: deux encodeurs Transformer distincts produisent indépendamment des représentations vectorielles denses pour la requête et pour le passage, et la pertinence est estimée par similarité cosinus entre ces deux vecteurs. Cette décomposition permet de pré-calculer et d'indexer les représentations de tous les passages hors ligne, rendant la recherche au moment de l'inférence extrêmement rapide.
 
 \subsubsection{Modèle de base~: BGE-large-en-v1.5}
 
@@ -54,13 +42,7 @@ Nous utilisons BGE-large-en-v1.5~\cite{Xiao2023} comme encodeur de base. Ce mod�
 
 \subsubsection{Fine-tuning sur MS MARCO}
 
-Le fine-tuning du bi-encodeur est réalisé sur les paires (requête, passage pertinent) du split d'entraînement de MS MARCO (532\,761 requêtes), en utilisant une fonction de perte contrastive InfoNCE avec des négatifs \emph{in-batch}. Pour chaque requête $q_i$ d'un batch de taille $N$, les passages pertinents des autres requêtes du batch servent de négatifs~:
-
-$$
-\mathcal{L} = -\frac{1}{N}\sum_{i=1}^{N} \log \frac{\exp(s(q_i, d_i^+)/\tau)}{\sum_{j=1}^{N} \exp(s(q_i, d_j)/\tau)}
-$$
-
-où $d_i^+$ est le passage pertinent associé à $q_i$ et $\tau$ la température.
+Le fine-tuning du bi-encodeur est réalisé sur les paires (requête, passage pertinent) du split d'entraînement de MS MARCO (532\,761 requêtes), en utilisant une fonction de perte contrastive InfoNCE avec des négatifs \emph{in-batch}. Les passages pertinents des autres requêtes du même batch servent de négatifs, forçant le modèle à discriminer finement les passages sémantiquement proches.
 
 \subsubsection{Indexation et recherche}
 

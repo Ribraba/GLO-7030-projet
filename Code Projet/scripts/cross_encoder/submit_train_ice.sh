@@ -39,13 +39,12 @@ echo "=============================="
 # 5000 triplets → 10 000 paires (5000 pos + 5000 neg), 1 époque
 # batch_size=2, max_seq_length=256 pour tenir dans la mémoire GPU
 python scripts/train_cross_encoder.py \
-    --model              BAAI/bge-reranker-v2-m3 \
+    --model              BAAI/bge-reranker-base \
     --max_train_triplets 5000 \
     --epochs             1 \
-    --batch_size         1 \
+    --batch_size         2 \
     --lr                 2e-5 \
-    --max_seq_length     128 \
-    --fp16 \
+    --max_seq_length     256 \
     --seed               42 \
     --output_dir         results/cross_encoder/training/bge_reranker_ft
 

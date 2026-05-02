@@ -38,6 +38,7 @@ echo "=============================="
 # --- Zero-shot : 6980 requêtes, BM25 top-20 ---
 echo "[eval] zero-shot — 6980 requêtes..."
 python scripts/cross_encoder/eval.py \
+    --model        BAAI/bge-reranker-base \
     --top_k_first  20 \
     --top_k_rerank 10 \
     --batch_size   32 \
@@ -47,6 +48,7 @@ python scripts/cross_encoder/eval.py \
 # --- Fine-tuné : 6980 requêtes, BM25 top-20 ---
 echo "[eval] fine-tuné — 6980 requêtes..."
 python scripts/cross_encoder/eval.py \
+    --model        BAAI/bge-reranker-base \
     --model_path   results/cross_encoder/training/bge_reranker_ft/best_checkpoint \
     --top_k_first  20 \
     --top_k_rerank 10 \

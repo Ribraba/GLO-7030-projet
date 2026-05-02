@@ -5,6 +5,7 @@ Usage :
     python scripts/run_bm25_eval.py --config config.yaml --split dev
 """
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -89,6 +90,9 @@ def main() -> None:
         corpus=corpus,
         config=run_config,
     )
+
+    run_json_path = Path(run_dir) / "run.json"
+    run_json_path.write_text(json.dumps(results, ensure_ascii=False))
     print(f"\nRun complet. Résultats dans : {run_dir}/")
 
 

@@ -134,7 +134,7 @@ def main() -> None:
 
     dataset_name = cfg["dataset"]["name"]
     data_dir = cfg["dataset"]["data_dir"]
-    train_split = args.train_split or cfg["dataset"]["split"]
+    train_split = args.train_split or "train"
     eval_split = args.eval_split or cfg["dataset"]["split"]
     top_k = args.top_k or cfg["retrieval"]["top_k"]
     teacher_index_path = args.teacher_index_path or cfg["bm25"]["index_path"]

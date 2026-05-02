@@ -9,7 +9,7 @@ import argparse
 import json
 from pathlib import Path
 import sys
-from typing import Dict, Optional, TypeVar
+from typing import Dict, Iterable, Optional, TypeVar
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -69,6 +69,43 @@ def limit_dict(values: Dict[str, T], max_items: Optional[int]) -> Dict[str, T]:
     return dict(list(values.items())[:max_items])
 
 
+def limit_corpus_with_qrels(
+    corpus: Dict[str, T],
+    max_items: Optional[int],
+    qrels_sources: Iterable[Optional[Dict[str, Dict[str, int]]]],
+) -> Dict[str, T]:
+    """
+    Limit the corpus while keeping relevant qrels passages whenever possible.
+
+    A naive first-N truncation often removes every relevant passage from the
+    evaluation subset, which makes MRR/Recall/nDCG equal to zero regardless of
+    model quality.
+    """
+    if max_items is None:
+        return corpus
+
+    selected: Dict[str, T] = {}
+    for qrels in qrels_sources:
+        if not qrels:
+            continue
+        for pid_scores in qrels.values():
+            for pid, relevance in pid_scores.items():
+                if relevance <= 0 or pid not in corpus or pid in selected:
+                    continue
+                selected[pid] = corpus[pid]
+                if len(selected) >= max_items:
+                    return selected
+
+    for pid, passage in corpus.items():
+        if pid in selected:
+            continue
+        selected[pid] = passage
+        if len(selected) >= max_items:
+            break
+
+    return selected
+
+
 def maybe_load_qrels(dataset, split: str):
     try:
         return dataset.load_qrels(split)
@@ -103,13 +140,13 @@ def main() -> None:
     teacher_index_path = args.teacher_index_path or cfg["bm25"]["index_path"]
     if args.teacher_index_path is None and args.max_corpus is not None:
         teacher_index_path = (
-            f"data/{dataset_name}/bm25_index_maxcorpus{args.max_corpus}.pkl"
+            f"data/{dataset_name}/bm25_index_qrelsaware_maxcorpus{args.max_corpus}.pkl"
         )
     output_dir = args.output_dir or f"models/pairdistill_bm25_{dataset_name}"
     run_dir = args.run_dir or f"results/pairdistill_bm25_{dataset_name}_{eval_split}"
     cache_suffix = f"{dataset_name}_{train_split}"
     if args.max_corpus is not None:
-        cache_suffix += f"_maxcorpus{args.max_corpus}"
+        cache_suffix += f"_qrelsaware_maxcorpus{args.max_corpus}"
     if args.max_train_queries is not None:
         cache_suffix += f"_maxtrainq{args.max_train_queries}"
     teacher_results_path = (
@@ -123,15 +160,30 @@ def main() -> None:
 
     dataset = get_dataset(dataset_name, data_dir=data_dir)
     corpus = dataset.load_corpus()
-    corpus = limit_dict(corpus, args.max_corpus)
-    print(f"Corpus loaded: {len(corpus):,} passages")
-
     train_queries = dataset.load_queries(train_split)
     train_qrels = maybe_load_qrels(dataset, train_split)
     if train_qrels is not None and not args.use_all_train_queries:
         train_queries = {qid: q for qid, q in train_queries.items() if qid in train_qrels}
     train_queries = limit_dict(train_queries, args.max_train_queries)
     print(f"Train queries: {len(train_queries):,}")
+
+    eval_queries = dataset.load_queries(eval_split)
+    eval_qrels = dataset.load_qrels(eval_split)
+    eval_queries = {qid: q for qid, q in eval_queries.items() if qid in eval_qrels}
+    eval_queries = limit_dict(eval_queries, args.max_eval_queries)
+    eval_qrels = {qid: rels for qid, rels in eval_qrels.items() if qid in eval_queries}
+
+    limited_train_qrels = None
+    if train_qrels is not None:
+        limited_train_qrels = {
+            qid: rels for qid, rels in train_qrels.items() if qid in train_queries
+        }
+    corpus = limit_corpus_with_qrels(
+        corpus,
+        args.max_corpus,
+        qrels_sources=[limited_train_qrels, eval_qrels],
+    )
+    print(f"Corpus loaded: {len(corpus):,} passages")
 
     if not args.skip_train:
         if Path(teacher_results_path).exists():
@@ -190,11 +242,12 @@ def main() -> None:
         print(f"Training complete. Student saved in: {output_dir}")
         return
 
-    eval_queries = dataset.load_queries(eval_split)
-    eval_qrels = dataset.load_qrels(eval_split)
-    eval_queries = {qid: q for qid, q in eval_queries.items() if qid in eval_qrels}
-    eval_queries = limit_dict(eval_queries, args.max_eval_queries)
-    eval_qrels = {qid: rels for qid, rels in eval_qrels.items() if qid in eval_queries}
+    eval_qrels = {
+        qid: {pid: rel for pid, rel in rels.items() if pid in corpus}
+        for qid, rels in eval_qrels.items()
+    }
+    eval_qrels = {qid: rels for qid, rels in eval_qrels.items() if rels}
+    eval_queries = {qid: query for qid, query in eval_queries.items() if qid in eval_qrels}
     print(f"Eval queries: {len(eval_queries):,}")
 
     model_path = output_dir if Path(output_dir).exists() else args.student_model

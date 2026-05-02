@@ -1,5 +1,9 @@
 #!/bin/bash
 # Job SLURM — évaluation du cross-encoder BGE sur MS MARCO dev
+# Zero-shot + fine-tuné, protocole aligné sur le reste du projet
+# Soumettre avec : sbatch scripts/cross_encoder/submit_eval_ice.sh
+# Surveiller     : sq
+# Annuler        : scancel <JobID>
 
 #SBATCH --job-name=bge-reranker-eval
 #SBATCH --account=ens-h26-glo4030-eq29
@@ -19,12 +23,37 @@ module load gcc arrow
 pip install sentence-transformers ir_datasets bm25s python-dotenv --user --quiet
 
 cd "$SLURM_SUBMIT_DIR"
-mkdir -p logs results
+mkdir -p logs
 
+mkdir -p $HOME/tmp $HOME/.ir_datasets
+export TMPDIR=$HOME/tmp
+export IR_DATASETS_HOME=$HOME/.ir_datasets
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+
+echo "=============================="
+echo "Job BGE reranker eval | Début : $(date)"
+echo "Node                  : $SLURM_NODELIST"
+echo "=============================="
+
+# --- Zero-shot : 6980 requêtes, BM25 top-20 ---
+echo "[eval] zero-shot — 6980 requêtes..."
 python scripts/cross_encoder/eval.py \
-    --model_path results/bge_reranker_ft/best_checkpoint \
-    --top_k_first 20 \
+    --top_k_first  20 \
     --top_k_rerank 10 \
-    --batch_size 8 \
-    --max_length 256 \
-    --run_name bge_reranker_ft_msmarco_dev
+    --batch_size   32 \
+    --max_length   256 \
+    --run_name     cross_encoder/evaluation/bge_reranker_zs_msmarco_dev
+
+# --- Fine-tuné : 6980 requêtes, BM25 top-20 ---
+echo "[eval] fine-tuné — 6980 requêtes..."
+python scripts/cross_encoder/eval.py \
+    --model_path   results/cross_encoder/training/bge_reranker_ft/best_checkpoint \
+    --top_k_first  20 \
+    --top_k_rerank 10 \
+    --batch_size   32 \
+    --max_length   256 \
+    --run_name     cross_encoder/evaluation/bge_reranker_ft_msmarco_dev
+
+echo "=============================="
+echo "Fin : $(date)"
+echo "=============================="

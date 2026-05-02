@@ -19,7 +19,8 @@ def save_run(
 ) -> None:
     """
     Sauvegarde tous les artefacts d'un run dans run_dir :
-    config.json, metrics.json, per_query_metrics.json, qualitative_examples.json
+    config.json, metrics.json, results.jsonl, per_query_metrics.json,
+    qualitative_examples.json
     """
     out = Path(run_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -33,6 +34,9 @@ def save_run(
 
     # --- metrics.json ---
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False))
+
+    # --- results.jsonl ---
+    save_results(results, str(out / "results.jsonl"))
 
     # --- per_query_metrics.json ---
     from src.evaluation.metrics import mrr_at_k, recall_at_k, ndcg_at_k
@@ -93,3 +97,32 @@ def load_metrics(run_dir: str) -> Dict[str, float]:
     """Charge les métriques depuis un répertoire de run existant."""
     path = Path(run_dir) / "metrics.json"
     return json.loads(path.read_text())
+
+
+def save_results(results: Results, path: str) -> None:
+    """Sauvegarde un ranking complet au format JSONL."""
+    out = Path(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        for qid, ranking in results.items():
+            row = {
+                "qid": qid,
+                "ranking": [[pid, float(score)] for pid, score in ranking],
+            }
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def load_results(path: str) -> Results:
+    """Charge un ranking sauvegarde par save_results."""
+    results: Results = {}
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            row = json.loads(line)
+            results[row["qid"]] = [
+                (str(pid), float(score))
+                for pid, score in row.get("ranking", [])
+            ]
+    return results

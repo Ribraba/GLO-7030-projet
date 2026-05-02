@@ -19,6 +19,7 @@ data/msmarco/bm25_index.pkl
 
 # Résultats (générés automatiquement avec les notebooks)
 results/
+models/
 
 # Notebooks
 .ipynb_checkpoints/

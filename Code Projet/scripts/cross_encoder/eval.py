@@ -64,7 +64,7 @@ def main() -> None:
         queries = {qid: queries[qid] for qid in subset_qids}
         qrels = {qid: qrels[qid] for qid in subset_qids}
 
-    bm25_results_path = PROJECT_ROOT / f"results/bm25_{dataset_name}_{split}/run.json"
+    bm25_results_path = PROJECT_ROOT / f"results/baselines/bm25_{dataset_name}_{split}/run.json"
     if not bm25_results_path.exists():
         raise FileNotFoundError(
             f"Résultats BM25 introuvables : {bm25_results_path}\n"

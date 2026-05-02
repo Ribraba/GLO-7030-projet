@@ -30,9 +30,9 @@ export TMPDIR=$HOME/tmp
 export IR_DATASETS_HOME=$HOME/.ir_datasets
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
-# Cache HuggingFace vers $SCRATCH pour éviter le dépassement de quota home
-mkdir -p $SCRATCH/huggingface_cache
-export HF_HOME=$SCRATCH/huggingface_cache
+# Cache HuggingFace vers $SLURM_TMPDIR (espace local du nœud, créé automatiquement par SLURM)
+export HF_HOME=$SLURM_TMPDIR/huggingface_cache
+mkdir -p $HF_HOME
 
 echo "=============================="
 echo "Job BGE reranker eval | Début : $(date)"

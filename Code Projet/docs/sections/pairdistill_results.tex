@@ -20,8 +20,22 @@ Recall@100 & 0.5611 \\
 \end{center}
 \end{table}
 
-La perte d'entraînement diminue de 0.6431 à 0.6241 entre les deux époques, sur 39\,983 exemples pairwise. Cette baisse indique que le student apprend effectivement à reproduire une partie des préférences du teacher BM25.
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.85\columnwidth]{../results/analysis/06_pairdistill/training_loss.png}
+  \caption{Courbe de perte PairDistill-lite (BM25$\rightarrow$BGE-small, 2 époques).}
+  \label{fig:pd_loss}
+\end{figure}
+
+La figure~\ref{fig:pd_loss} montre que la perte d'entraînement diminue de 0.6431 à 0.6241 entre les deux époques, sur 39\,983 exemples pairwise, confirmant que le student apprend effectivement les préférences relatives du teacher BM25.
 
 Le résultat le plus significatif est le Recall@100 de 0.5611. Il signifie que le student retrouve un passage pertinent dans ses 100 premiers résultats pour plus de la moitié des requêtes évaluées, malgré un entraînement limité à 10\% du corpus. Le MRR@10 de 0.2645 et le nDCG@10 de 0.2910 restent modestes, ce qui indique que le modèle récupère souvent le bon passage sans toujours le placer très haut dans le classement. Ce comportement est cohérent avec le rôle attendu d'un premier-stage retriever: maximiser le rappel avant une étape de re-ranking plus coûteuse.
 
-Ces résultats ne doivent pas être interprétés comme une comparaison purement isolée contre BM25, car le student apprend explicitement à imiter un teacher lexical. L'intérêt expérimental est plutôt de montrer qu'un modèle dense léger peut absorber une partie du signal de ranking BM25 et produire un retriever rapide, compatible avec les étapes downstream du pipeline global.
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\columnwidth]{../results/analysis/06_pairdistill/recall_at_k.png}
+  \caption{Recall@k~: BM25, BGE-large ZS et PairDistill-lite. PairDistill atteint un Recall@100 de 0.561.}
+  \label{fig:pd_recall}
+\end{figure}
+
+Ces résultats (figure~\ref{fig:pd_recall}) ne doivent pas être interprétés comme une comparaison isolée contre BM25, car le student apprend explicitement à imiter un teacher lexical. L'intérêt expérimental est de montrer qu'un modèle dense léger (33M paramètres) peut absorber le signal de ranking BM25 et produire un retriever rapide avec un Recall@100 de 0.561, compétitif avec le corpus complet de BM25 (0.617) sur un sous-ensemble de 10\%.

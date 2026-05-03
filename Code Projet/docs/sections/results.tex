@@ -39,9 +39,16 @@ BGE-base FT (20K paires, 10\%) & 0.0656 & 0.0873 & 0.1020 \\
 \end{center}
 \end{table}
 
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\columnwidth]{../results/analysis/02_dense_analysis/dense_comparison.png}
+  \caption{Dense retrieval~: comparaison BM25, BGE-large ZS (30\% corpus), BGE-base fine-tuné (20K paires, 10\% corpus).}
+  \label{fig:dense_comparison}
+\end{figure}
+
 \subsubsection{Analyse}
 
-Le fine-tuning de BGE-base sur 20\,000 exemples dégrade fortement les performances par rapport au modèle pré-entraîné plus grand (MRR@10~: 0.0656 vs 0.2575). Deux facteurs expliquent ce résultat~: (1) BGE-large (336M) surpasse structurellement BGE-base (110M), et (2) 20\,000 exemples sont insuffisants pour fine-tuner efficacement un bi-encodeur — la littérature recommande $>$100K paires avec des négatifs difficiles. Ces contraintes illustrent l'importance critique du volume de données et de la taille du modèle pour le dense retrieval.
+Le fine-tuning de BGE-base sur 20\,000 exemples dégrade fortement les performances par rapport au modèle pré-entraîné plus grand (MRR@10~: 0.0656 vs 0.2575). Deux facteurs expliquent ce résultat~: (1) BGE-large (336M) surpasse structurellement BGE-base (110M), et (2) 20\,000 exemples sont insuffisants — la littérature recommande $>$100K paires avec des négatifs difficiles. La figure~\ref{fig:dense_comparison} illustre l'écart important sur tous les métriques, en particulier sur le Recall@100 (BM25~: 0.617, BGE-large~: 0.383, BGE-base FT~: 0.102).
 
 Le Recall@100 du modèle pré-entraîné (0.383) reste inférieur à BM25 (0.617), ce qui souligne la difficulté à dépasser BM25 comme premier stage sans un entraînement adapté au domaine.
 
@@ -67,9 +74,16 @@ CE fine-tuné     & 0.2806 & 0.3150 & 0.4318 & — \\
 \end{center}
 \end{table}
 
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\columnwidth]{../results/analysis/04_cross_encoder/ce_comparison.png}
+  \caption{Cross-encodeur BGE-reranker-base~: BM25 vs zero-shot vs fine-tuné (5K triplets, 1 époque).}
+  \label{fig:ce_comparison}
+\end{figure}
+
 \subsubsection{Analyse}
 
-Le résultat le plus frappant est que le fine-tuning \emph{dégrade} légèrement les performances par rapport au mode zero-shot ($\Delta$MRR@10~=~$-$0.016). Avec seulement 5\,000 triplets et 1 époque d'entraînement, le signal supervisé est insuffisant pour modifier favorablement un modèle déjà pré-entraîné sur des tâches de ranking similaires. Ce phénomène est documenté dans la littérature~: le few-shot fine-tuning de rerankers nécessite des hard negatives de qualité et un volume important de données.
+Le résultat le plus frappant (figure~\ref{fig:ce_comparison}) est que le fine-tuning \emph{dégrade} légèrement les performances par rapport au mode zero-shot ($\Delta$MRR@10~=~$-$0.016). Avec seulement 5\,000 triplets et 1 époque d'entraînement, le signal supervisé est insuffisant pour modifier favorablement un modèle déjà pré-entraîné sur des tâches de ranking similaires. Ce phénomène est documenté dans la littérature~: le few-shot fine-tuning de rerankers nécessite des hard negatives de qualité et un volume important de données.
 
 Le cross-encodeur zero-shot atteint le meilleur MRR@10 de l'ensemble du pipeline (0.2965) avec une latence très compétitive (11.2 ms/requête). Son Recall@10 de 0.434 approche le plafond de 0.437 fixé par le premier stage BM25 (taux d'utilisation de 99\%), confirmant l'efficacité du reclassement.
 

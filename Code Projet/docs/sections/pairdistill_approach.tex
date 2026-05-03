@@ -1,0 +1,16 @@
+\subsection{Distillation PairDistill-lite}
+
+La distillation vise à compresser un signal de classement coûteux vers un retriever dense plus léger. L'approche suit l'idée générale de PairDistill~\cite{PairDistill2024}: au lieu d'apprendre directement des étiquettes binaires, le modèle étudiant apprend des préférences relatives entre passages candidats.
+
+Dans notre implémentation, le teacher est un classement BM25 construit sur MS MARCO et rendu compatible avec les annotations de pertinence. Ce choix est plus léger qu'un cross-encoder tout en fournissant un signal de ranking stable et reproductible pour l'expérimentation. Le student est \texttt{BAAI/bge-small-en-v1.5}, un bi-encodeur dense d'environ 33M paramètres, donc nettement moins coûteux que les modèles BGE-large ou les rerankers cross-encoder.
+
+Pour chaque requête $q$, le teacher produit un top-$K$ de passages candidats. Des paires $(p^+,p^-)$ sont ensuite générées à partir de ce classement: $p^+$ est choisi parmi les passages mieux classés et $p^-$ parmi les passages moins bien classés, avec un écart minimal de rang et de score. Le student encode séparément la requête et chaque passage, puis calcule un score dense par produit scalaire:
+\begin{equation}
+s_s(q,p)=E_q(q)^\top E_p(p).
+\end{equation}
+
+L'objectif d'entraînement compare la préférence du teacher à celle du student:
+\begin{equation}
+\mathcal{L}=-y_t \log y_s -(1-y_t)\log(1-y_s),
+\end{equation}
+où $y_t$ est la probabilité de préférence dérivée de l'écart de scores du teacher et $y_s$ la préférence prédite par le student. Cette formulation est alignée avec les métriques de retrieval, car elle optimise directement l'ordre relatif des passages.

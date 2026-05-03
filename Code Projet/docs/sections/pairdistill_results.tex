@@ -1,0 +1,27 @@
+\subsection{PairDistill-lite BM25 $\rightarrow$ BGE-small}
+
+Le tableau~\ref{tab:pairdistill_results} présente les résultats obtenus par le student distillé sur 10\% du corpus MS MARCO. Les métriques sont calculées avec le module commun du projet, sur le split \emph{dev}, avec les mêmes définitions de MRR@10, nDCG@10 et Recall@100 que les autres systèmes.
+
+\begin{table}[t]
+\caption{Résultats PairDistill-lite sur MS MARCO dev}
+\label{tab:pairdistill_results}
+\begin{center}
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Métrique} & \textbf{Score} \\
+\hline
+MRR@10 & 0.2645 \\
+nDCG@10 & 0.2910 \\
+Recall@10 & 0.3827 \\
+Recall@50 & 0.5166 \\
+Recall@100 & 0.5611 \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+La perte d'entraînement diminue de 0.6431 à 0.6241 entre les deux époques, sur 39\,983 exemples pairwise. Cette baisse indique que le student apprend effectivement à reproduire une partie des préférences du teacher BM25.
+
+Le résultat le plus significatif est le Recall@100 de 0.5611. Il signifie que le student retrouve un passage pertinent dans ses 100 premiers résultats pour plus de la moitié des requêtes évaluées, malgré un entraînement limité à 10\% du corpus. Le MRR@10 de 0.2645 et le nDCG@10 de 0.2910 restent modestes, ce qui indique que le modèle récupère souvent le bon passage sans toujours le placer très haut dans le classement. Ce comportement est cohérent avec le rôle attendu d'un premier-stage retriever: maximiser le rappel avant une étape de re-ranking plus coûteuse.
+
+Ces résultats ne doivent pas être interprétés comme une comparaison purement isolée contre BM25, car le student apprend explicitement à imiter un teacher lexical. L'intérêt expérimental est plutôt de montrer qu'un modèle dense léger peut absorber une partie du signal de ranking BM25 et produire un retriever rapide, compatible avec les étapes downstream du pipeline global.

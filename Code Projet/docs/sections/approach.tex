@@ -47,3 +47,5 @@ Le fine-tuning du bi-encodeur est réalisé sur les paires (requête, passage pe
 \subsubsection{Indexation et recherche}
 
 Une fois le fine-tuning terminé, les représentations de l'ensemble des 8,8M passages sont calculées par batch et stockées dans un index FAISS~\cite{Johnson2021} avec quantification exacte (IndexFlatIP). La recherche d'un top-100 pour une requête se fait en quelques millisecondes grâce à la recherche par produit scalaire maximum (MIPS).
+
+\input{sections/pairdistill_approach}

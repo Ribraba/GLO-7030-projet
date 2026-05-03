@@ -9,6 +9,18 @@ Avec l’essor des modèles de type Transformer, les approches basées sur des r
 \item \textbf{Coût computationnel~:} l’entraînement et l’inférence de modèles denses à grande échelle nécessitent des ressources GPU importantes, ce qui contraint les choix architecturaux dans un contexte académique à ressources limitées.
 \end{itemize}
 
+Notre travail prend la forme d'une étude expérimentale structurée sous contraintes de calcul, menée dans un pipeline modulaire commun.
+
+\subsection{Contributions du projet}
+
+Plus précisément, ce projet apporte quatre contributions principales.
+\begin{itemize}
+\item Une \textbf{implémentation modulaire unifiée} couvrant retrieval lexical, retrieval dense, reranking par cross-encodeur, reranking par LLM et fusion hybride, avec un format commun de résultats et un module partagé d'évaluation.
+\item Une \textbf{comparaison expérimentale sous contraintes réalistes}, explicitant non seulement les métriques finales mais aussi les compromis en mémoire, temps d'entraînement et latence d'inférence.
+\item Une \textbf{variante légère de distillation pairwise}, PairDistill-lite, transférant un signal de ranking BM25 vers un student dense compact de type BGE-small.
+\item Une \textbf{analyse d'ablation et de décision}, montrant dans quels cas BM25, le cross-encodeur BGE et Mistral-7B avec QLoRA constituent des choix pertinents selon l'objectif visé.
+\end{itemize}
+
 \subsection{Données}
 Nous évaluons notre système sur MS MARCO Passage Ranking~\cite{Bajaj2016}, un jeu de données très utilisé en recherche d’information. Il contient environ 8,8 millions de passages provenant de pages web, ainsi que des questions réelles posées par des utilisateurs de Bing.
 
@@ -26,5 +38,11 @@ Une particularité importante de ce dataset est qu’il y a très peu de répons
 
 Cela rend l’évaluation plus difficile, mais c’est plus proche d’un cas réel, où annoter toutes les bonnes réponses coûte cher.
 
-Dans notre projet, toutes les évaluations intermédiaires sont faites sur le jeu de développement.
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\columnwidth]{../results/analysis/01_data_exploration/relevant_per_query_distribution.png}
+  \caption{Distribution du nombre de passages pertinents par requête dans le split \emph{dev}. La très forte concentration autour d'un unique passage positif explique pourquoi MS MARCO est sensible aux faux négatifs d'annotation.}
+  \label{fig:msmarco_relevant_per_query}
+\end{figure}
 
+Dans notre projet, toutes les évaluations intermédiaires sont faites sur le jeu de développement. En revanche, pour des raisons de mémoire et de temps de calcul, certaines expériences utilisent des sous-corpus ou des sous-ensembles de requêtes; cette distinction est rendue explicite dans les sections de méthodologie et de résultats.

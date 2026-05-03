@@ -1,8 +1,8 @@
 \subsection{Baseline BM25}
 
-Le tableau~\ref{tab:bm25_results} présente les métriques de la baseline BM25 sur l'intégralité du split de développement (6\,980 requêtes). Malgré sa simplicité, BM25 atteint un Recall@100 de 0.617, confirmant son efficacité comme premier stage de retrieval : il retrouve un passage pertinent dans ses 100 premiers résultats pour plus de 60\% des requêtes.
+Le tableau~\ref{tab:bm25_results} présente les métriques de la baseline BM25 sur l'intégralité du split de développement (6\,980 requêtes) et le corpus complet. Malgré sa simplicité, BM25 atteint un Recall@100 de 0.617, confirmant son efficacité comme premier stage de retrieval : il retrouve un passage pertinent dans ses 100 premiers résultats pour plus de 60\% des requêtes.
 
-\begin{table}[h]
+\begin{table}[ht]
 \caption{Métriques BM25 — baseline (MS MARCO dev, 6\,980 requêtes)}
 \label{tab:bm25_results}
 \begin{center}
@@ -22,12 +22,13 @@ Recall@100 & 0.6169 \\
 
 \subsection{Dense Retrieval}
 
-Deux configurations ont été évaluées. Premièrement, \texttt{BGE-large-en-v1.5} pré-entraîné (sans fine-tuning) est évalué sur un sous-ensemble de 30\% du corpus et 30\% des requêtes de développement (2\,094 requêtes), produisant un MRR@10 de 0.2575. Deuxièmement, \texttt{BGE-base-en-v1.5} fine-tuné sur 20\,000 paires (1 époque, 26 min sur V100) est évalué sur 10\% du corpus (884\,182 passages) avec toutes les requêtes de développement, produisant un MRR@10 de 0.0656 (tableau~\ref{tab:dense_results}).
+Deux configurations ont été évaluées. Premièrement, \texttt{BGE-large-en-v1.5} pré-entraîné (sans fine-tuning) est évalué sur un sous-ensemble de 30\% du corpus et 30\% des requêtes de développement (2\,094 requêtes), produisant un MRR@10 de 0.2575. Deuxièmement, \texttt{BGE-base-en-v1.5} fine-tuné sur 20\,000 paires (1 époque, 26 min sur V100) est évalué sur 10\% du corpus (884\,182 passages) avec toutes les requêtes de développement, produisant un MRR@10 de 0.0656 (tableau~\ref{tab:dense_results}) :
 
-\begin{table}[h]
+\begin{table}[ht]
 \caption{Résultats dense retrieval — MS MARCO dev}
 \label{tab:dense_results}
 \begin{center}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{|l|c|c|c|}
 \hline
 \textbf{Système} & \textbf{MRR@10} & \textbf{R@10} & \textbf{R@100} \\
@@ -36,10 +37,11 @@ BGE-large ZS (30\% corpus)  & 0.2575 & 0.3389 & 0.3828 \\
 BGE-base FT (20K paires, 10\%) & 0.0656 & 0.0873 & 0.1020 \\
 \hline
 \end{tabular}
+}
 \end{center}
 \end{table}
 
-\begin{figure}[h]
+\begin{figure}[ht]
   \centering
   \includegraphics[width=\columnwidth]{../results/analysis/02_dense_analysis/dense_comparison.png}
   \caption{Dense retrieval~: comparaison BM25, BGE-large ZS (30\% corpus), BGE-base fine-tuné (20K paires, 10\% corpus).}
@@ -48,20 +50,62 @@ BGE-base FT (20K paires, 10\%) & 0.0656 & 0.0873 & 0.1020 \\
 
 \subsubsection{Analyse}
 
-Le fine-tuning de BGE-base sur 20\,000 exemples dégrade fortement les performances par rapport au modèle pré-entraîné plus grand (MRR@10~: 0.0656 vs 0.2575). Deux facteurs expliquent ce résultat~: (1) BGE-large (336M) surpasse structurellement BGE-base (110M), et (2) 20\,000 exemples sont insuffisants — la littérature recommande $>$100K paires avec des négatifs difficiles. La figure~\ref{fig:dense_comparison} illustre l'écart important sur tous les métriques, en particulier sur le Recall@100 (BM25~: 0.617, BGE-large~: 0.383, BGE-base FT~: 0.102).
+Le fine-tuning de BGE-base sur 20\,000 exemples dégrade fortement les performances par rapport au modèle pré-entraîné plus grand (MRR@10~: 0.0656 vs 0.2575). Deux facteurs expliquent ce résultat~: (1) BGE-large (336M) surpasse structurellement BGE-base (110M), et (2) 20\,000 exemples sont insuffisants — la littérature recommande $>$100K paires avec des négatifs difficiles. La figure~\ref{fig:dense_comparison} illustre l'écart important sur tous les métriques, en particulier sur le Recall@100.
 
-Le Recall@100 du modèle pré-entraîné (0.383) reste inférieur à BM25 (0.617), ce qui souligne la difficulté à dépasser BM25 comme premier stage sans un entraînement adapté au domaine.
+Il faut toutefois interpréter ces chiffres avec prudence : BGE-large ZS, BGE-base FT et BM25 ne sont pas tous évalués sur le même sous-corpus. La tendance utile ici n'est donc pas une hiérarchie absolue entre scores, mais plutôt l'observation suivante : dans nos contraintes de calcul, aucun retriever dense n'a surpassé BM25 de manière convaincante comme premier stage robuste.
 
-\input{sections/pairdistill_results}
+\subsection{PairDistill-lite BM25 vers BGE-small}
+
+Le tableau~\ref{tab:pairdistill_results} présente les résultats obtenus par le student distillé sur un sous-corpus qrels-aware de 10\% de MS MARCO et 412 requêtes du split \emph{dev}. Les métriques sont calculées avec le module commun du projet, avec les mêmes définitions de MRR@10, nDCG@10 et Recall@100 que les autres systèmes :
+
+\begin{table}[H]
+\caption{Résultats PairDistill-lite sur MS MARCO dev}
+\label{tab:pairdistill_results}
+\begin{center}
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Métrique} & \textbf{Score} \\
+\hline
+MRR@10 & 0.2645 \\
+nDCG@10 & 0.2910 \\
+Recall@10 & 0.3827 \\
+Recall@50 & 0.5166 \\
+Recall@100 & 0.5611 \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\columnwidth]{../results/analysis/06_pairdistill/training_loss.png}
+  \caption{Courbe de perte PairDistill-lite (BM25$\rightarrow$BGE-small, 2 époques).}
+  \label{fig:pd_loss}
+\end{figure}
+
+La figure~\ref{fig:pd_loss} montre que la perte d'entraînement diminue de 0.6431 à 0.6241 entre les deux époques, sur 39\,983 exemples pairwise, confirmant que le student apprend effectivement les préférences relatives du teacher BM25.
+
+Le résultat le plus significatif est le Recall@100 de 0.5611. Il signifie que le student retrouve un passage pertinent dans ses 100 premiers résultats pour plus de la moitié des requêtes évaluées, malgré un entraînement limité à 10\% du corpus. Le MRR@10 de 0.2645 et le nDCG@10 de 0.2910 restent modestes, ce qui indique que le modèle récupère souvent le bon passage sans toujours le placer très haut dans le classement. Ce comportement est cohérent avec le rôle attendu d'un premier-stage retriever: maximiser le rappel avant une étape de re-ranking plus coûteuse.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\columnwidth]{../results/analysis/06_pairdistill/recall_at_k.png}
+  \caption{Recall@k~: BM25, BGE-large ZS et PairDistill-lite. PairDistill atteint un Recall@100 de 0.561.}
+  \label{fig:pd_recall}
+\end{figure}
+
+\newpage
+Ces résultats (figure~\ref{fig:pd_recall}) ne doivent pas être interprétés comme une comparaison isolée contre BM25, car le student apprend explicitement à imiter un teacher lexical et n'est pas évalué sur les 6\,980 requêtes complètes du dev. L'intérêt expérimental est de montrer qu'un modèle dense léger (33M paramètres) peut absorber le signal de ranking BM25 et produire un retriever rapide avec un Recall@100 de 0.561 dans un protocole de sous-corpus réaliste et reproductible.
 
 \subsection{Cross-encodeur BGE-reranker-base}
 
-Le tableau~\ref{tab:ce_results} compare le cross-encodeur en mode zero-shot et fine-tuné sur 5\,000 triplets. Les deux configurations reclassent le top-20 de BM25 (plafond de rappel~: Recall@20~$\approx$~0.437).
+Le tableau~\ref{tab:ce_results} compare le cross-encodeur en mode zero-shot et fine-tuné sur 5\,000 triplets. Les deux configurations reclassent le top-20 de BM25 (plafond de rappel~: Recall@20~$\approx$~0.437) :
 
-\begin{table}[h]
+\begin{table}[ht]
 \caption{Résultats cross-encodeur BGE-reranker-base — MS MARCO dev}
 \label{tab:ce_results}
 \begin{center}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{|l|c|c|c|c|}
 \hline
 \textbf{Modèle} & \textbf{MRR@10} & \textbf{nDCG@10} & \textbf{R@10} & \textbf{ms/q} \\
@@ -71,10 +115,11 @@ CE zero-shot     & \textbf{0.2965} & \textbf{0.3274} & \textbf{0.4342} & 11.2 \\
 CE fine-tuné     & 0.2806 & 0.3150 & 0.4318 & — \\
 \hline
 \end{tabular}
+}
 \end{center}
 \end{table}
 
-\begin{figure}[h]
+\begin{figure}[ht]
   \centering
   \includegraphics[width=\columnwidth]{../results/analysis/04_cross_encoder/ce_comparison.png}
   \caption{Cross-encodeur BGE-reranker-base~: BM25 vs zero-shot vs fine-tuné (5K triplets, 1 époque).}
@@ -89,12 +134,13 @@ Le cross-encodeur zero-shot atteint le meilleur MRR@10 de l'ensemble du pipeline
 
 \subsection{Mistral-7B LoRA — Ablation sur le rang}
 
-Le tableau~\ref{tab:mistral_results} et la figure~\ref{fig:lora_ablation} présentent les résultats de l'ablation sur le rang LoRA. Tous les variants reclassent le top-20 BM25 pour produire un top-10 final.
+Le tableau~\ref{tab:mistral_results} et la figure~\ref{fig:lora_ablation} présentent les résultats de l'ablation sur le rang LoRA. Tous les variants reclassent le top-20 BM25 pour produire un top-10 final :
 
-\begin{table}[h]
+\begin{table}[ht]
 \caption{Ablation sur le rang LoRA — Mistral-7B (MS MARCO dev)}
 \label{tab:mistral_results}
 \begin{center}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{|l|c|c|c|c|}
 \hline
 \textbf{Modèle} & \textbf{MRR@10} & \textbf{nDCG@10} & \textbf{R@10} & \textbf{ms/q} \\
@@ -105,10 +151,11 @@ Mistral LoRA $r=8$ & \textbf{0.2748} & \textbf{0.3099} & \textbf{0.4275} & 1862 
 Mistral LoRA $r=16$ & 0.2697 & 0.3027 & 0.4107 & — \\
 \hline
 \end{tabular}
+}
 \end{center}
 \end{table}
 
-\begin{figure}[h]
+\begin{figure}[ht]
   \centering
   \includegraphics[width=\columnwidth]{../results/analysis/05_mistral_reranker/lora_rank_ablation.png}
   \caption{Ablation sur le rang LoRA pour Mistral-7B. Le rang $r=8$ est optimal~; $r=16$ régresse légèrement.}
@@ -121,7 +168,14 @@ Le fine-tuning apporte un gain substantiel par rapport au zero-shot~: $+$0.070 M
 
 Cependant, le meilleur Mistral LoRA ($r=8$, MRR@10~=~0.2748) reste inférieur au cross-encodeur zero-shot (0.2965) pour un coût d'inférence 166$\times$ supérieur (1862 ms vs 11.2 ms par requête). Ce compromis latence-performance défavorable illustre les limitations des LLM comme rerankers dans des contextes à contraintes d'inférence.
 
-\begin{figure}[h]
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\columnwidth]{../results/analysis/05_mistral_reranker/latency_comparison.png}
+  \caption{Latence d'inférence par requête en échelle logarithmique. Le cross-encodeur conserve un avantage massif en coût d'inférence face aux variantes Mistral.}
+  \label{fig:mistral_latency}
+\end{figure}
+
+\begin{figure}[ht]
   \centering
   \includegraphics[width=\columnwidth]{../results/analysis/05_mistral_reranker/training_loss_curves.png}
   \caption{Courbes de perte (BCE) pour les trois variants LoRA. La décroissance est régulière et similaire quel que soit le rang.}
@@ -134,49 +188,76 @@ Cependant, le meilleur Mistral LoRA ($r=8$, MRR@10~=~0.2748) reste inférieur au
 
 La fusion RRF entre BM25 et le seul dense retriever disponible avec un run complet (BGE-base FT, MRR@10~=~0.066) produit des résultats systématiquement inférieurs à BM25 seul. Le meilleur MRR@10 est de 0.110 pour $k=30$ (contre 0.170 pour BM25). La recherche de poids optimaux par grille ($w_{\text{BM25}}, w_{\text{dense}} \in [0,1]$) converge vers $w_{\text{dense}}=0$, ce qui revient à ignorer le dense retriever.
 
+\newpage
 \subsubsection{Analyse et limitation}
 
 Ce résultat découle d'une contrainte pratique~: seuls deux retrivers disposent d'un fichier de run complet utilisable pour la fusion (\texttt{run.json} contenant les rankings sur 6\,980 requêtes)~: BM25 et BGE-base FT. Ce dernier est trop dégradé (MRR@10~=~0.066) pour apporter un signal utile~; sa liste de candidats introduit plus de bruit que d'information.
 
 Les retrievers plus compétitifs (BGE-large ZS, MRR@10~=~0.257~; PairDistill, MRR@10~=~0.264, Recall@100~=~0.561) n'ont pas produit de fichiers de run comparables sur l'ensemble du corpus~: BGE-large a été évalué sur un sous-ensemble de corpus (30\%), et PairDistill ne génère pas de run.json dans son protocole actuel. Relancer ces évaluations n'était plus possible dans le temps imparti.
 
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\columnwidth]{../results/analysis/06_rrf_weighted/rrf_k_ablation.png}
+  \caption{Ablation sur le paramètre $k$ pour la fusion RRF standard entre BM25 et le dense retriever disponible. Même dans la meilleure configuration ($k=30$), la fusion reste inférieure à BM25 seul.}
+  \label{fig:rrf_k_ablation}
+\end{figure}
+
 La littérature montre que RRF est bénéfique lorsque les deux systèmes sont complémentaires et compétitifs~\cite{Cormack2009}. Une fusion BM25~+~PairDistill ou BM25~+~BGE-large ZS aurait été particulièrement intéressante compte tenu des forces complémentaires de ces systèmes (BM25 excelle sur le Recall@100, PairDistill sur le MRR). Cette expérience constitue une perspective directe pour des travaux futurs.
 
-\subsection{Comparaison globale}
+\subsection{Analyse qualitative}
 
-Le tableau~\ref{tab:global_comparison} récapitule toutes les configurations évaluées. La figure~\ref{fig:mrr_comparison} illustre les performances MRR@10.
+L'inspection des exemples qualitatifs sauvegardés avec chaque run montre un effet classique sur MS MARCO : plusieurs passages classés comme faux positifs par les métriques sont en réalité des paraphrases ou quasi-duplicates très proches du passage annoté. Ce phénomène est visible en particulier pour les rerankers, qui remontent souvent des passages sémantiquement corrects mais non marqués positifs dans les qrels. Cette observation ne remet pas en cause l'utilité des métriques officielles, mais elle explique pourquoi certains gains qualitatifs ne se traduisent pas toujours en gains quantitatifs aussi nets.
 
-\begin{table}[h]
-\caption{Comparaison globale — MS MARCO dev}
-\label{tab:global_comparison}
+\newpage
+\subsection{Synthèse par famille expérimentale}
+
+\begin{table}[ht]
+\caption{Synthèse des retrievers first-stage}
+\label{tab:retriever_synthesis}
 \begin{center}
 \scriptsize
-\begin{tabular}{|l|c|c|c|c|}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.23\columnwidth}|c|c|>{\raggedright\arraybackslash}p{0.33\columnwidth}|}
 \hline
-\textbf{Système} & \textbf{MRR@10} & \textbf{nDCG@10} & \textbf{R@10} & \textbf{R@100} \\
+\textbf{Système} & \textbf{MRR@10} & \textbf{R@100} & \textbf{Protocole} \\
 \hline
-BM25                  & 0.170 & 0.213 & 0.358 & \textbf{0.617} \\
-BGE-large ZS          & 0.257 & 0.276 & 0.339 & 0.383 \\
-BGE-base FT           & 0.066 & 0.070 & 0.087 & 0.102 \\
-PairDistill (BGE-sm.) & 0.264 & 0.291 & 0.383 & 0.561 \\
-CE-base zero-shot     & \textbf{0.297} & \textbf{0.327} & \textbf{0.434} & — \\
-CE-base fine-tuné     & 0.281 & 0.315 & 0.432 & — \\
-Mistral zero-shot     & 0.204 & 0.246 & 0.384 & — \\
-Mistral LoRA $r=8$    & 0.275 & 0.310 & 0.428 & — \\
+BM25                  & 0.170 & \textbf{0.617} & 6\,980 req., corpus complet \\
+BGE-large ZS          & 0.257 & 0.383 & 2\,094 req., 30\% corpus \\
+BGE-base FT           & 0.066 & 0.102 & 6\,980 req., 10\% corpus \\
+PairDistill-lite      & 0.264 & 0.561 & 412 req., 10\% corpus qrels-aware \\
+\hline
+\end{tabular}
+}
+\end{center}
+\end{table}
+
+\begin{table}[ht]
+\caption{Synthèse des rerankers à protocole identique}
+\label{tab:reranker_synthesis}
+\begin{center}
+\scriptsize
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Système} & \textbf{MRR@10} & \textbf{nDCG@10} & \textbf{ms/q} \\
+\hline
+BM25 top-20         & 0.1702 & 0.2127 & --- \\
+CE zero-shot        & \textbf{0.2965} & \textbf{0.3274} & 11.2 \\
+CE fine-tuné        & 0.2806 & 0.3150 & 11.2 \\
+Mistral zero-shot   & 0.2043 & 0.2457 & 1724 \\
+Mistral LoRA $r=8$  & 0.2748 & 0.3099 & 1862 \\
 \hline
 \end{tabular}
 \end{center}
 \end{table}
 
-\begin{figure}[h]
-  \centering
-  \IfFileExists{../results/analysis/08_global_comparison/mrr_comparison.png}{%
-    \includegraphics[width=\columnwidth]{../results/analysis/08_global_comparison/mrr_comparison.png}%
-  }{%
-    \framebox{\parbox{\columnwidth}{\centering\small Figure générée par le notebook 08\_global\_comparison.ipynb}}%
-  }
-  \caption{Comparaison MRR@10 de tous les systèmes sur MS MARCO dev. Les rerankers (CE, Mistral) opèrent sur le top-20 BM25.}
-  \label{fig:mrr_comparison}
-\end{figure}
+Plusieurs tendances se dégagent. D'abord, \textbf{BM25 reste le retriever le plus robuste dans le protocole le plus exigeant}, c'est-à-dire 6\,980 requêtes sur le corpus complet, avec le meilleur Recall@100. Ensuite, \textbf{PairDistill-lite est le résultat dense le plus prometteur de nos runs exploratoires}, car il conserve un rappel élevé avec un student compact. Enfin, \textbf{le cross-encodeur zero-shot est le meilleur reranker dans un protocole strictement comparable}, surpassant à la fois BM25 top-20 et Mistral tout en restant de très loin le plus rapide.
 
-Plusieurs tendances se dégagent. BM25 maintient le meilleur Recall@100 (0.617), ce qui le rend indispensable comme premier stage de retrieval. Parmi les rerankers, le cross-encodeur zero-shot domine sur le MRR@10 (0.2965) avec la latence la plus faible (11 ms/requête). PairDistill se distingue par un Recall@100 élevé (0.561) malgré l'utilisation d'un student compact de 33M paramètres, confirmant l'intérêt de la distillation pour le premier stage. Le fine-tuning des rerankers avec peu de données s'avère contre-productif (cross-encoder FT~$<$~ZS), soulignant l'importance du volume de données supervisées.
+\subsection{Menaces à la validité}
+
+\textbf{Validité interne :} Plusieurs runs n'ont pas été entraînés avec le volume de données généralement recommandé dans la littérature. Les résultats négatifs observés pour BGE-base fine-tuné ou pour le cross-encodeur fine-tuné peuvent donc refléter un sous-entraînement autant qu'une limite de la famille de modèles elle-même.
+
+\textbf{Validité de comparaison :} Tous les systèmes ne sont pas évalués sur exactement le même protocole. Certaines variantes denses utilisent 10\% ou 30\% du corpus et PairDistill-lite n'est évalué que sur 412 requêtes \emph{dev}. Nous avons donc séparé les tableaux de synthèse entre \emph{first-stage retrieval} et \emph{reranking}, et réservé les comparaisons directes aux systèmes partageant les mêmes candidats et les mêmes requêtes.
+
+\textbf{Validité des annotations :} MS MARCO contient peu de passages annotés positifs par requête. Un passage sémantiquement pertinent peut donc être compté comme faux positif s'il n'apparaît pas dans les qrels. Cette limite affecte particulièrement les rerankers sémantiques, qui peuvent améliorer qualitativement le classement sans gain quantitatif pleinement visible.
+
+\textbf{Validité externe :} Les conclusions obtenues ici portent sur MS MARCO, dans un cadre de passage retrieval web en anglais et sous fortes contraintes de calcul. Elles ne doivent pas être généralisées automatiquement à d'autres domaines spécialisés ou à des collections documentaires de nature différente sans réévaluation spécifique.

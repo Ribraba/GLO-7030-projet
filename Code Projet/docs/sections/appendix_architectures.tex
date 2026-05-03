@@ -1,0 +1,137 @@
+\subsection*{Architectures de r\'ef\'erence}
+
+Les sch\'emas de cette annexe sont des reconstructions originales, synth\'etisant les architectures et protocoles des sources cit\'ees dans le rapport. Ils servent \`a expliciter les choix du projet; ils ne reproduisent pas \`a l'identique les figures des papiers.
+
+\begin{table}[H]
+\caption{R\'esum\'e des architectures utilis\'ees dans le projet}
+\label{tab:appendix_models}
+\begin{center}
+\scriptsize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.18\columnwidth}|>{\raggedright\arraybackslash}p{0.19\columnwidth}|>{\raggedright\arraybackslash}p{0.23\columnwidth}|>{\raggedright\arraybackslash}p{0.24\columnwidth}|}
+\hline
+\textbf{Bloc} & \textbf{Backbone} & \textbf{Entr\'ee} & \textbf{Sortie / r\^ole} \\
+\hline
+BM25 & Mod\`ele lexical probabiliste & Requ\^ete tokenis\'ee + index invers\'e & Top-$K$ candidats lexicaux \\
+\hline
+BGE dense & Bi-encodeur Transformer & Requ\^ete et passage encod\'es s\'epar\'ement & Similarit\'e dense pour first-stage retrieval \\
+\hline
+PairDistill-lite & Teacher BM25 + student BGE-small & Paires $(p^+, p^-)$ issues du teacher & Student dense compact, optimis\'e pairwise \\
+\hline
+Cross-encodeur & BGE-reranker-base & Paire [requ\^ete; passage] concat\'en\'ee & Score de pertinence pour re-ranking \\
+\hline
+LLM reranker & Mistral-7B + QLoRA & Prompt requ\^ete/passage + d\'ecision yes/no & Log-odds de pertinence pour re-ranking \\
+\hline
+\end{tabular}
+}
+\end{center}
+\end{table}
+
+\subsection{Bi-encodeur dense}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.88\columnwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=4mm and 6mm,
+  box/.style={draw, rounded corners, align=center, minimum height=8mm, inner sep=2pt},
+  arr/.style={-Latex, thick}
+]
+\node[box] (q) {\footnotesize Requ\^ete};
+\node[box, below=of q] (p) {\footnotesize Passage};
+\node[box, right=of q] (qe) {\footnotesize Encodeur\\ query};
+\node[box, right=of p] (pe) {\footnotesize Encodeur\\ passage};
+\node[box, right=of qe] (qv) {\footnotesize $\mathbf{e}_q$};
+\node[box, right=of pe] (pv) {\footnotesize $\mathbf{e}_p$};
+\path (qv.east) -- (pv.east) coordinate[midway] (midqp);
+\node[box, right=12mm of midqp] (sim) {\footnotesize Produit scalaire\\ / cosinus};
+\node[box, right=of sim] (rank) {\footnotesize Top-$K$ dense};
+\draw[arr] (q) -- (qe);
+\draw[arr] (p) -- (pe);
+\draw[arr] (qe) -- (qv);
+\draw[arr] (pe) -- (pv);
+\draw[arr] (qv) -- (sim);
+\draw[arr] (pv) -- (sim);
+\draw[arr] (sim) -- (rank);
+\end{tikzpicture}
+}
+\caption{Sch\'ema de principe du retrieval dense de type bi-encodeur. Les passages peuvent \^etre encod\'es hors ligne, ce qui explique l'efficacit\'e du first stage dense.}
+\label{fig:appendix_biencoder}
+\end{figure}
+
+\subsection{Cross-encodeur de re-ranking}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.84\columnwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=4mm and 6mm,
+  box/.style={draw, rounded corners, align=center, minimum height=8mm, inner sep=2pt},
+  arr/.style={-Latex, thick}
+]
+\node[box] (input) {\footnotesize [CLS] requ\^ete [SEP] passage [SEP]};
+\node[box, right=of input] (ce) {\footnotesize Cross-Encoder\\ Transformer};
+\node[box, right=of ce] (score) {\footnotesize Score de\\ pertinence};
+\node[box, right=of score] (top) {\footnotesize Top-10\\ rerank\'e};
+\draw[arr] (input) -- (ce);
+\draw[arr] (ce) -- (score);
+\draw[arr] (score) -- (top);
+\end{tikzpicture}
+}
+\caption{Sch\'ema du reranking par cross-encodeur. Contrairement au bi-encodeur, la requ\^ete et le passage interagissent dans les m\^emes couches d'attention.}
+\label{fig:appendix_crossencoder}
+\end{figure}
+
+\subsection{PairDistill-lite BM25 vers BGE-small}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.9\columnwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=4mm and 5mm,
+  box/.style={draw, rounded corners, align=center, minimum height=8mm, inner sep=2pt},
+  arr/.style={-Latex, thick}
+]
+\node[box] (bm25) {\footnotesize BM25 teacher\\ top-100};
+\node[box, right=of bm25] (pairs) {\footnotesize S\'election\\ de paires $(p^+,p^-)$};
+\node[box, right=of pairs] (student) {\footnotesize Student\\ BGE-small};
+\node[box, above right=1mm and 7mm of student] (pos) {\footnotesize $s(q,p^+)$};
+\node[box, below right=1mm and 7mm of student] (neg) {\footnotesize $s(q,p^-)$};
+\path (pos.east) -- (neg.east) coordinate[midway] (midpn);
+\node[box, right=10mm of midpn] (loss) {\footnotesize BCE pairwise\\ avec gap teacher};
+\draw[arr] (bm25) -- (pairs);
+\draw[arr] (pairs) -- (student);
+\draw[arr] (student) -- (pos);
+\draw[arr] (student) -- (neg);
+\draw[arr] (pos) -- (loss);
+\draw[arr] (neg) -- (loss);
+\end{tikzpicture}
+}
+\caption{Notre variante PairDistill-lite. Le signal d'apprentissage vient d'un teacher BM25 plut\^ot que d'un cross-encodeur pairwise complet; l'id\'ee centrale reste la distillation d'un ordre relatif entre passages.}
+\label{fig:appendix_pairdistill}
+\end{figure}
+
+\subsection{Mistral-7B avec QLoRA}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.86\columnwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=4mm and 6mm,
+  box/.style={draw, rounded corners, align=center, minimum height=8mm, inner sep=2pt},
+  arr/.style={-Latex, thick}
+]
+\node[box] (prompt) {\footnotesize Prompt\\ Query + Passage + ``yes/no''};
+\node[box, right=of prompt] (mistral) {\footnotesize Mistral-7B\\ quantifi\'e 4 bits};
+\node[box, above=of mistral] (lora) {\footnotesize LoRA sur\\ $q,k,v,o$};
+\node[box, right=of mistral] (logits) {\footnotesize Logits\\ yes / no};
+\node[box, right=of logits] (score) {\footnotesize $\mathrm{logit}(yes)-\mathrm{logit}(no)$};
+\draw[arr] (prompt) -- (mistral);
+\draw[arr] (lora) -- (mistral);
+\draw[arr] (mistral) -- (logits);
+\draw[arr] (logits) -- (score);
+\end{tikzpicture}
+}
+\caption{Sch\'ema d'inf\'erence du reranker Mistral-7B. QLoRA rend l'adaptation possible sous fortes contraintes m\'emoire, mais ne change pas la nature co\^uteuse du re-ranking pointwise.}
+\label{fig:appendix_mistral}
+\end{figure}

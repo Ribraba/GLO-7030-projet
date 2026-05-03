@@ -1,15 +1,31 @@
-Notre système de recherche de passages est organisé selon une architecture modulaire en plusieurs stages. Le premier stage est un retriever rapide (BM25 ou dense) qui parcourt l'ensemble du corpus pour produire une liste de candidats. Les stages suivants, décrits dans les sections ultérieures, affinent ce classement initial. Cette section détaille les deux premiers composants du pipeline~: la baseline BM25 et le dense retriever bi-encodeur.
+Notre système de recherche de passages est organisé selon une architecture modulaire en plusieurs stages. Le premier stage est un retriever rapide (BM25 ou dense) qui parcourt l'ensemble du corpus pour produire une liste de candidats. Les stages suivants affinent ce classement initial. Cette section présente les principaux composants du pipeline, du retrieval initial jusqu'aux variantes de reranking et de fusion.
 
 \subsection{Architecture globale du pipeline}
 
 \begin{figure}[thpb]
   \centering
-  \framebox{\parbox{3in}{Pipeline~: Corpus $\rightarrow$ Retriever (BM25 ou Dense) $\rightarrow$ Top-$K$ candidats $\rightarrow$ Reranker $\rightarrow$ Résultats finaux}}
+  \resizebox{\columnwidth}{!}{%
+  \begin{tikzpicture}[
+    node distance=4mm and 4mm,
+    box/.style={draw, rounded corners, align=center, minimum height=8mm, inner sep=2pt},
+    arr/.style={-Latex, thick}
+  ]
+    \node[box] (corpus) {\footnotesize Corpus\\ MS MARCO};
+    \node[box, right=of corpus] (retriever) {\footnotesize Retriever\\ BM25 ou dense};
+    \node[box, right=of retriever] (cands) {\footnotesize Candidats\\ top-$K$};
+    \node[box, right=of cands] (rerank) {\footnotesize Reranker\\ CE ou Mistral};
+    \node[box, right=of rerank] (final) {\footnotesize Top-10\\ final};
+    \draw[arr] (corpus) -- (retriever);
+    \draw[arr] (retriever) -- (cands);
+    \draw[arr] (cands) -- (rerank);
+    \draw[arr] (rerank) -- (final);
+  \end{tikzpicture}
+  }
   \caption{Architecture générale du pipeline de recherche de passages.}
   \label{fig:pipeline}
 \end{figure}
 
-Le corpus MS MARCO contient environ 8,8 millions de passages. Pour chaque requête, le retriever produit une liste ordonnée de $K=100$ candidats qui sont ensuite transmis aux étapes de re-ranking. L'évaluation est unifiée via un module partagé calculant MRR@10, Recall@100 et nDCG@10 sur le split de développement (6\,980 requêtes).
+Le corpus MS MARCO contient environ 8,8 millions de passages. Selon le protocole, le premier stage produit soit un top-$100$ complet (retrievers), soit un top-$20$ BM25 ensuite reclassé (rerankers). Les détails complets d'évaluation et de comparabilité sont donnés dans la section de méthodologie.
 
 \subsection{Baseline BM25}
 
@@ -19,9 +35,9 @@ BM25~\cite{Robertson2009} est un modèle de pondération probabiliste qui attrib
 
 \subsubsection{Implémentation}
 
-Nous utilisons la bibliothèque \texttt{rank\_bm25} pour construire l'index inversé sur l'ensemble des 8,8M passages. Le corpus est tokenisé par simple découpage sur les espaces après mise en minuscules. L'index est construit une seule fois puis réutilisé pour toutes les requêtes.
+Nous utilisons la bibliothèque \texttt{bm25s} pour construire l'index inversé sur l'ensemble des passages. Le corpus est tokenisé par une regex simple, puis le vocabulaire obtenu à l'indexation est réutilisé pour les requêtes afin de garantir la cohérence des identifiants de tokens entre corpus et requêtes. L'index est construit une seule fois puis réutilisé pour toutes les requêtes.
 
-Pour chaque requête, le retriever retourne les 1\,000 premiers passages (\texttt{top-1000}) afin de maximiser le Recall@100 fourni aux étapes suivantes. Le format de sortie commun est \texttt{results = \{qid: [(pid, score), ...\}\}}.
+Pour chaque requête, le retriever retourne les $100$ premiers passages, au format commun \texttt{results = \{qid: [(pid, score), ...]\}}. Les expériences de reranking ne conservent ensuite que les 20 premiers candidats BM25 pour maîtriser le coût d'inférence.
 
 BM25 constitue notre point de comparaison de référence. Toutes les approches suivantes sont évaluées par rapport à ses performances sur le split de développement.
 
@@ -37,24 +53,39 @@ Nous utilisons BGE-large-en-v1.5~\cite{Xiao2023} comme encodeur de base. Ce mod�
 
 \subsubsection{Fine-tuning sur MS MARCO}
 
-Le fine-tuning du bi-encodeur est réalisé sur les paires (requête, passage pertinent) du split d'entraînement de MS MARCO (532\,761 requêtes), en utilisant une fonction de perte contrastive InfoNCE avec des négatifs \emph{in-batch}. Les passages pertinents des autres requêtes du même batch servent de négatifs, forçant le modèle à discriminer finement les passages sémantiquement proches.
+Le fine-tuning du bi-encodeur suit une recette contrastive de type InfoNCE avec négatifs \emph{in-batch}. Dans l'absolu, cette stratégie s'appliquerait à l'ensemble du split d'entraînement MS MARCO; en pratique, notre run fine-tuné n'utilise qu'un sous-ensemble de 20\,000 paires en raison des contraintes de calcul détaillées en méthodologie.
 
 \subsubsection{Indexation et recherche}
 
-Une fois le fine-tuning terminé, les représentations de l'ensemble des 8,8M passages sont calculées par batch et stockées dans un index FAISS~\cite{Johnson2021} avec quantification exacte (IndexFlatIP). La recherche d'un top-100 pour une requête se fait en quelques millisecondes grâce à la recherche par produit scalaire maximum (MIPS).
+Une fois les embeddings calculés, la recherche dense repose sur un classement exact par produit scalaire sur vecteurs normalisés. Dans l'implémentation générique du projet, les embeddings de passages sont mis en cache en mémoire/disque et les requêtes sont scorées par produit scalaire exact; la variante PairDistill peut, elle, utiliser FAISS lorsqu'il est disponible.
 
-\input{sections/pairdistill_approach}
+\subsection{Distillation PairDistill-lite}
+
+La distillation vise à compresser un signal de classement coûteux vers un retriever dense plus léger. L'approche suit l'idée générale de PairDistill~\cite{PairDistill2024}: au lieu d'apprendre directement des étiquettes binaires, le modèle étudiant apprend des préférences relatives entre passages candidats.
+
+Dans notre implémentation, le teacher est un classement BM25 construit sur MS MARCO et rendu compatible avec les annotations de pertinence. Ce choix est plus léger qu'un cross-encodeur tout en fournissant un signal de ranking stable et reproductible pour l'expérimentation. Le student est \texttt{BAAI/bge-small-en-v1.5}, un bi-encodeur dense d'environ 33M paramètres, donc nettement moins coûteux que les modèles BGE-large ou les rerankers cross-encoder.
+
+Pour chaque requête $q$, le teacher produit un top-$K$ de passages candidats. Des paires $(p^+,p^-)$ sont ensuite générées à partir de ce classement: $p^+$ est choisi parmi les passages mieux classés et $p^-$ parmi les passages moins bien classés, avec un écart minimal de rang et de score. Le student encode séparément la requête et chaque passage, puis calcule un score dense par produit scalaire:
+\begin{equation}
+s_s(q,p)=E_q(q)^\top E_p(p).
+\end{equation}
+
+L'objectif d'entraînement compare la préférence du teacher à celle du student:
+\begin{equation}
+\mathcal{L}=-y_t \log y_s -(1-y_t)\log(1-y_s),
+\end{equation}
+où $y_t$ est la probabilité de préférence dérivée de l'écart de scores du teacher et $y_s$ la préférence prédite par le student. Cette formulation est alignée avec les métriques de retrieval, car elle optimise directement l'ordre relatif des passages.
 
 \subsection{Re-ranking par cross-encodeur}
 
 En second stage de traitement, un cross-encodeur affine le classement produit par le premier stage (BM25). Contrairement au bi-encodeur, le cross-encodeur reçoit en entrée la concaténation \texttt{[CLS] requête [SEP] passage} et applique l'intégralité des couches d'attention sur cette séquence jointe. Chaque token de la requête peut ainsi interagir directement avec chaque token du passage, produisant un score de pertinence finement calibré.
 
-Nous utilisons \texttt{BAAI/bge-reranker-base}, un cross-encodeur de 278M paramètres basé sur l'architecture BERT. Dans notre pipeline, BM25 fournit un top-20 de candidats que le cross-encodeur reclasse pour produire un top-10 final. Ce choix de premier stage restreint fixe un plafond de rappel de $\approx$44\% (Recall@20 du BM25), mais permet de limiter le coût de l'inférence.
+Nous utilisons \texttt{BAAI/bge-reranker-base}, un cross-encodeur de la suite FlagEmbedding. Dans notre pipeline, BM25 fournit un top-20 de candidats que le cross-encodeur reclasse pour produire un top-10 final. Ce choix de premier stage restreint fixe un plafond de rappel de l'ordre de 44\% à ce second stage, mais permet de limiter fortement le coût d'inférence.
 
 \subsection{Re-ranking LLM : Mistral-7B avec QLoRA}
 \label{sec:mistral_approach}
 
-Notre quatrième composant exploite Mistral-7B-Instruct-v0.2~\cite{Jiang2023}, un modèle de langage autorégressif de 7 milliards de paramètres, comme reranker \emph{pointwise}. La tâche est reformulée en classification génératice : pour chaque paire (requête, passage), un prompt structuré demande au modèle de répondre ``yes'' ou ``no'' :
+Notre quatrième composant exploite Mistral-7B-Instruct-v0.2~\cite{Jiang2023}, un modèle de langage autorégressif de 7 milliards de paramètres, comme reranker \emph{pointwise}. La tâche est reformulée en classification générative : pour chaque paire (requête, passage), un prompt structuré demande au modèle de répondre ``yes'' ou ``no'' :
 
 \begin{Verbatim}
 Query: {query}

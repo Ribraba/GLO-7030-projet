@@ -2,4 +2,4 @@ Ce projet vise à concevoir un moteur de recherche sémantique capable de retrou
 
 Nous proposons une architecture modulaire combinant plusieurs approches complémentaires : une baseline BM25, un modèle dense de type bi-encoder basé sur BGE, un modèle de réordonnancement (cross-encoder), ainsi que des techniques avancées telles que la distillation et la fusion hybride (Reciprocal Rank Fusion). En complément, un modèle de type LLM (Mistral-7B) est fine-tuné avec LoRA pour améliorer le classement final.
 
-Les expériences sont réalisées sur le dataset MS MARCO et évaluées à l’aide de métriques standards (MRR@10, Recall@100, nDCG@10).
+Les expériences sont réalisées sur le dataset MS MARCO et évaluées à l’aide de métriques standards (MRR@10, Recall@100, nDCG@10). Nous distinguons explicitement les expériences de \emph{first-stage retrieval} sur corpus partiel ou complet et les expériences de reranking sur un m\^eme top-20 BM25, afin d’éviter les comparaisons non homogènes.

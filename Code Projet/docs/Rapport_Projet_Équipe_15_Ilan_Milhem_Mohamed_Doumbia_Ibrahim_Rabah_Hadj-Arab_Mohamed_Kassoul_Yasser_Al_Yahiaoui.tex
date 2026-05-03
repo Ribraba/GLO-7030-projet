@@ -22,11 +22,15 @@
 
 % ── Mise en page & figures ────────────────────────────────────────────────────
 \usepackage{graphicx}
+\usepackage{float}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
 
 % ── Tableaux ─────────────────────────────────────────────────────────────────
 \usepackage{booktabs}
+\usepackage{array}
 \renewcommand{\arraystretch}{1.18}   % espacement vertical dans les tableaux
 
 % ── Code inline ──────────────────────────────────────────────────────────────
@@ -64,7 +68,7 @@ Recherche de passages sur MS MARCO : pipeline modulaire\\[2pt]
 
 % ─────────────────────────────────────────────────────────────────────────────
 \section{Introduction}
-\input{sections/Introduction}
+\input{sections/introduction}
 
 \section{État de l'art}
 \input{sections/art_state}
@@ -83,6 +87,10 @@ Recherche de passages sur MS MARCO : pipeline modulaire\\[2pt]
 
 \section*{Utilisation de l'IA générative}
 \input{sections/ai_usage}
+
+\newpage
+\appendix
+\input{sections/appendix_architectures}
 
 % ─────────────────────────────────────────────────────────────────────────────
 \begin{thebibliography}{99}
@@ -106,7 +114,7 @@ J. Johnson, M. Douze, and H. Jégou, ``Billion-scale similarity search with GPUs
 R. Nogueira and K. Cho, ``Passage re-ranking with BERT,'' arXiv:1901.04085, 2019.
 
 \bibitem{Chen2024}
-BAAI, ``BGE reranker v2-m3 model card,'' 2024. [Online]. Available: \url{https://huggingface.co/BAAI/bge-reranker-v2-m3}
+BAAI, ``BGE reranker base model card,'' 2024. [Online]. Available: \url{https://huggingface.co/BAAI/bge-reranker-base}
 
 \bibitem{Hinton2015}
 G. Hinton, O. Vinyals, and J. Dean, ``Distilling the knowledge in a neural network,'' arXiv:1503.02531, 2015.

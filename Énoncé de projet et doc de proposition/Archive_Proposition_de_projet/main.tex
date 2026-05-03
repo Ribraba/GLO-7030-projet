@@ -1,0 +1,77 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[margin=1.6cm]{geometry}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue, urlcolor=blue, citecolor=blue}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\title{\vspace{-1.0em}\textbf{Proposition de ProjetDeep Learning en traitement automatique du langage(GLO-7030)}\\
+\large Moteur de recherche sémantique pour retrouver des passages pertinents à partir d’une question}
+\author{\normalsize \small{ Équipe 15 : KASSOUL Mohamed, $\,$ HADJ-ARAB Ibrahim, $\,$  AL-YAHIAOUI Yasser, $\,$  DOUMBIA Mohamed, $\,$ MILHEM Ilan  } }
+\date{\vspace{-1.0em}\normalsize Session Hiver 2026}
+
+\begin{document}
+\maketitle
+\vspace{-0.8em}
+
+\textbf{Résumé.}
+Le projet consiste à construire une recherche de type FAQ intelligente. Un utilisateur écrit une question en langage naturel et le système renvoie les passages les plus pertinents dans une base de documents. L’objectif est d’aller au-delà d’une recherche par mots-clés en capturant le sens des phrases grâce à des représentations vectorielles apprises.
+
+\textbf{Problème.}
+On se donne une base de textes découpée en passages de taille raisonnable. À partir d’une requête, le système doit retrouver et trier les passages de la base afin que les meilleurs résultats contiennent la réponse. Le problème est donc un classement de documents, où l’on souhaite que le passage correct apparaisse le plus haut possible dans la liste.
+
+\textbf{Données.}
+Nous utiliserons un jeu de données qui fournit des paires constituées d’une question et d’un passage pertinent. Un exemple courant est MS MARCO, qui contient des questions et des passages associés. Les documents seront découpés en passages afin de former une collection sur laquelle le moteur effectue la recherche.
+
+\textbf{Méthode.}
+Le réseau de neurones ne génère pas de texte. Il transforme plutôt un texte en un vecteur numérique qui résume son contenu. \newline
+Nous encoderons la question et chaque passage de la base de connaissance avec un modèle entraîné pour rapprocher les paires pertinentes et éloigner les paires non pertinentes. La recherche se fait ensuite en calculant une similarité entre le vecteur de la question et les vecteurs des passages, puis en renvoyant les passages les plus proches. Nous ajouterons ensuite un modèle de réordonnancement plus précis, qui relit la question et un passage candidat pour améliorer le classement final. Enfin, nous étudierons la distillation, qui permet d’obtenir un modèle plus léger capable d’imiter un modèle plus performant. Les modèles de type Transformer, comme BERT, sont un standard pour produire de bonnes représentations de textes.\cite{vaswani2017,devlin2019,reimers2019}.
+
+\textbf{Expériences prévues.}
+Nous commencerons par comparer une recherche par mots-clés basée sur BM25 à la recherche sémantique, afin de quantifier le gain apporté par les représentations apprises \cite{robertson2009}. Nous comparerons ensuite un système utilisant uniquement l’encodage dense à un système incluant le réordonnancement. Nous analyserons l’impact de la sélection de négatifs difficiles pendant l’entraînement, car ce choix influence fortement la qualité de classement. Nous terminerons par une comparaison entre un modèle compact entraîné directement et un modèle compact obtenu par distillation \cite{hinton2015}.
+
+\textbf{Évaluation.}
+Nous utiliserons des métriques standard en recherche d’information. Recall@K mesure si la bonne réponse apparaît dans les K premiers résultats. MRR pénalise les cas où la réponse est présente mais classée trop bas. nDCG mesure la qualité du classement en tenant compte de la position des résultats pertinents \cite{jarvelin2002}. Nous rapporterons aussi des éléments liés au déploiement, comme la taille du modèle et le temps d’inférence.
+
+\textbf{Livrables.}
+Nous fournirons le code et les scripts permettant de reproduire les entraînements et les évaluations. Nous présenterons un tableau de résultats et des courbes d’apprentissage. Nous proposerons aussi une petite démonstration où l’on saisit une question et où le système renvoie les meilleurs passages.
+
+\vspace{0.4em}
+\hrule
+\vspace{0.4em}
+
+\textbf{Bibliographie.}
+\begin{thebibliography}{9}\small
+
+\bibitem{vaswani2017}
+A. Vaswani et al., ``Attention Is All You Need,'' NeurIPS 2017.
+\href{https://arxiv.org/abs/1706.03762}{https://arxiv.org/abs/1706.03762}
+
+\bibitem{devlin2019}
+J. Devlin et al., ``BERT: Pre-training of Deep Bidirectional Transformers,'' NAACL 2019.
+\href{https://aclanthology.org/N19-1423/}{https://aclanthology.org/N19-1423/}
+
+\bibitem{reimers2019}
+N. Reimers and I. Gurevych, ``Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks,'' EMNLP-IJCNLP 2019.
+\href{https://arxiv.org/abs/1908.10084}{https://arxiv.org/abs/1908.10084}
+
+\bibitem{robertson2009}
+S. Robertson and H. Zaragoza, ``The Probabilistic Relevance Framework: BM25 and Beyond,'' Foundations and Trends in Information Retrieval, 2009.
+\href{https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf}{https://www.staff.city.ac.uk/\string~sbrp622/papers/foundations\_bm25\_review.pdf}
+
+\bibitem{hinton2015}
+G. Hinton, O. Vinyals, and J. Dean, ``Distilling the Knowledge in a Neural Network,'' arXiv, 2015.
+\href{https://arxiv.org/abs/1503.02531}{https://arxiv.org/abs/1503.02531}
+
+\bibitem{jarvelin2002}
+K. J{\"a}rvelin and J. Kek{\"a}l{\"a}inen, ``Cumulated Gain-based Evaluation of IR Techniques,'' ACM Transactions on Information Systems, 2002.
+\href{https://dl.acm.org/doi/10.1145/582415.582418}{https://dl.acm.org/doi/10.1145/582415.582418}
+
+\end{thebibliography}
+
+\end{document}

@@ -1,26 +1,82 @@
-\subsection{Dense Retrieval — Fine-tuning du bi-encodeur}
+\subsection{Dense Retrieval — Expérimentations}
 
-\subsubsection{Environnement d'entraînement}
+\subsubsection{Contraintes computationnelles et stratégie}
 
-L'entraînement du bi-encodeur BGE-large-en-v1.5 a été réalisé dans des conditions matérielles contraintes. Deux environnements ont été utilisés~: une machine locale équipée d'un GPU grand public (NVIDIA RTX série grand public), et Google Colab Pro, qui offre un accès temporaire à des GPU de type A100 ou T4 selon la disponibilité. Ces deux environnements présentent des limitations importantes en termes de mémoire GPU et de durée de session continue, ce qui a directement influencé nos choix expérimentaux.
+L'entraînement d'un bi-encodeur sur le split complet de MS MARCO (532\,761 paires) dépasse les ressources disponibles. Nous avons utilisé le cluster ICE de l'Université Laval (GPU NVIDIA V100) via Slurm, ainsi que Google Colab Pro (GPU A100/T4). Les sessions sont limitées en durée et en mémoire, ce qui a directement conditionné nos choix.
 
-\subsubsection{Sous-échantillonnage du dataset}
+Une première tentative de fine-tuning de \texttt{BGE-large-en-v1.5} (336M paramètres) sur un sous-ensemble de données a échoué par manque de mémoire GPU (\emph{out-of-memory}). Nous avons donc adopté deux approches complémentaires.
 
-Le split d'entraînement complet de MS MARCO contient 532\,761 paires (requête, passage pertinent). Une estimation préliminaire a montré qu'un entraînement sur l'intégralité de ce dataset nécessiterait plus de 20 heures sur les ressources disponibles, ce qui dépasse largement les contraintes de temps imposées par les sessions Colab et la disponibilité du GPU local.
+\subsubsection{BGE-large-en-v1.5 pré-entraîné (évaluation zero-shot)}
 
-Nous avons donc choisi d'entraîner sur un sous-ensemble de 30\% du dataset d'entraînement, soit environ 159\,800 paires. Ce sous-échantillonnage est effectué de manière aléatoire et reproductible (Seed 42). Les données de validation et d'évaluation restent intactes~: toutes les métriques sont calculées sur l'intégralité du split de développement (6\,980 requêtes).
+BGE-large-en-v1.5 est évalué sans fine-tuning sur un sous-ensemble de 30\% du corpus (2,65M passages) et 30\% des requêtes de développement (2\,094 requêtes). Ce sous-échantillonnage aléatoire (Seed 42) permet d'obtenir une estimation des performances du modèle pré-entraîné dans des conditions de ressources contraintes.
 
-\subsubsection{Détails d'entraînement}
+\subsubsection{Fine-tuning de BGE-base-en-v1.5 (20\,000 paires)}
 
-Le modèle BGE-large-en-v1.5 est fine-tuné avec les paramètres suivants~:
+En parallèle, nous fine-tunons \texttt{BAAI/bge-base-en-v1.5} (110M paramètres) sur 20\,000 paires d'entraînement MS MARCO avec les paramètres suivants~:
 
 \begin{itemize}
-  \item Fonction de perte~: InfoNCE contrastive avec négatifs \emph{in-batch}
-  \item Optimiseur~: AdamW avec décroissance de taux d'apprentissage linéaire
-  \item Taille de batch~: limitée par la mémoire GPU disponible
-  \item Longueur maximale des séquences~: 512 tokens pour les passages, 64 pour les requêtes
+  \item Perte~: InfoNCE contrastive avec négatifs \emph{in-batch}
+  \item Optimiseur~: AdamW, lr = $2 \times 10^{-5}$, décroissance linéaire
+  \item 1 époque, batch size 2 (durée~: 26 min sur V100)
+  \item Longueur max~: 128 tokens
 \end{itemize}
 
-Une fois le fine-tuning terminé, les représentations des 8,8M passages du corpus sont calculées en mode batch et indexées avec FAISS (IndexFlatIP) pour la recherche par similarité cosinus.
+Le modèle fine-tuné est ensuite évalué sur un sous-ensemble de 10\% du corpus (884\,182 passages) avec l'ensemble des requêtes de développement (6\,980). Ce nombre d'exemples (20\,000) est insuffisant comparé aux standards de la littérature ($>$100K paires), ce qui explique les performances décevantes du modèle fine-tuné par rapport au modèle pré-entraîné plus grand.
 
 \input{sections/pairdistill_methodology}
+
+\subsection{Cross-encodeur BGE-reranker-base — Fine-tuning}
+
+\subsubsection{Données et perte}
+
+Nous fine-tunons \texttt{BAAI/bge-reranker-base} sur 5\,000 triplets MS MARCO (requête, passage pertinent, passage négatif BM25). La perte est une perte contrastive binaire sur les paires (requête, passage) avec label 1 (pertinent) ou 0 (non pertinent).
+
+\subsubsection{Hyperparamètres}
+
+\begin{itemize}
+  \item Modèle~: \texttt{BAAI/bge-reranker-base} (278M paramètres)
+  \item Triplets~: 5\,000 — 1 époque — batch size 2
+  \item Taux d'apprentissage~: $2 \times 10^{-5}$, warmup 10\%
+  \item Longueur max séquence~: 256 tokens
+\end{itemize}
+
+Ce volume d'entraînement (5\,000 triplets, 1 époque) est délibérément faible pour tester l'impact du few-shot fine-tuning sur un modèle déjà fort.
+
+\subsection{Mistral-7B QLoRA — Fine-tuning}
+\label{sec:mistral_methodology}
+
+\subsubsection{Architecture d'adaptation}
+
+Le modèle de base Mistral-7B-Instruct-v0.2 est quantifié à 4 bits (NF4, double quantification BitsAndBytes) pour réduire l'empreinte mémoire. Des adaptateurs LoRA sont injectés dans les quatre modules d'attention \texttt{\{q, k, v, o\_proj\}}. Seuls ces adaptateurs sont entraînés.
+
+\subsubsection{Données et perte}
+
+L'entraînement utilise 10\,000 exemples du split \emph{train} de MS MARCO, formatés en paires pointwise. La séquence \texttt{prompt + ``yes''} (passage pertinent) ou \texttt{prompt + ``no''} (non pertinent) est tokenisée, et la perte causal LM est masquée sur tous les tokens sauf le dernier (token de décision), ce qui revient à une BCE sur ce token.
+
+\subsubsection{Hyperparamètres}
+
+\begin{table}[h]
+\caption{Hyperparamètres Mistral-7B QLoRA}
+\label{tab:mistral_hparams}
+\begin{center}
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Paramètre} & \textbf{Valeur} \\
+\hline
+Quantification & 4 bits NF4 \\
+Modules LoRA & q, k, v, o\_proj \\
+$\alpha$ LoRA & 16 \\
+Dropout LoRA & 0.05 \\
+Rang $r$ & 4 / 8 / 16 (ablation) \\
+Taux d'apprentissage & $2 \times 10^{-4}$ \\
+Batch effectif & 32 ($1 \times 32$ grad. accum.) \\
+Scheduler & Cosine (warmup 5\%) \\
+Exemples d'entraînement & 10\,000 \\
+Époques & 1 \\
+Longueur max séquence & 256 tokens \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+Chaque variant (r=4, 8, 16) est entraîné indépendamment (Seed 42), puis évalué en reclassant le top-20 BM25 pour produire un top-10 final.

@@ -1,78 +1,43 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %2345678901234567890123456789012345678901234567890123456789012345678901234567890
 %        1         2         3         4         5         6         7         8
-\documentclass[letterpaper, 10 pt, conference]{ieeeconf}  % Comment this line out if you need a4paper
+\documentclass[letterpaper, 10 pt, conference]{ieeeconf}
 
-%\documentclass[a4paper, 10pt, conference]{ieeeconf}      % Use this line for a4 paper
-
-\IEEEoverridecommandlockouts                              % This command is only needed if 
-                                                          % you want to use the \thanks command
-
-\overrideIEEEmargins                                      % Needed to meet printer requirements.
+\IEEEoverridecommandlockouts
+\overrideIEEEmargins
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
+\usepackage[french]{babel}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{graphicx}
 \usepackage{url}
-
-%In case you encounter the following error:
-%Error 1010 The PDF file may be corrupt (unable to open PDF file) OR
-%Error 1000 An error occurred while parsing a contents stream. Unable to analyze the PDF file.
-%This is a known problem with pdfLaTeX conversion filter. The file cannot be opened with acrobat reader
-%Please use one of the alternatives below to circumvent this error by uncommenting one or the other
-%\pdfobjcompresslevel=0
-%\pdfminorversion=4
-
-% See the \addtolength command later in the file to balance the column lengths
-% on the last page of the document
-
-% The following packages can be found on http:\\www.ctan.org
-%\usepackage{graphics} % for pdf, bitmapped graphics files
-%\usepackage{epsfig} % for postscript graphics files
-%\usepackage{mathptmx} % assumes new font selection scheme installed
-%\usepackage{times} % assumes new font selection scheme installed
-%\usepackage{amsmath} % assumes amsmath package installed
-%\usepackage{amssymb}  % assumes amsmath package installed
+\usepackage{booktabs}
 
 \title{\LARGE \bf
-Projet Deep Learning en traitement
-automatique du langage(GLO-7030)
+Recherche de passages sur MS MARCO~: pipeline modulaire\\
+BM25, bi-encodeurs, distillation, cross-encodeur et LLM reranker
 }
 
-
-\author{KASSOUL Mohamed, HADJ-ARAB Ibrahim, AL-YAHIAOUI Yasser, DOUMBIA Mohamed, MILHEM Ilan% <-this % stops a space
-%\thanks{*This work was not supported by any organization}% <-this % stops a space
-%\thanks{$^{1}$Albert Author is with Faculty of Electrical Engineering, Mathematics and %Computer Science,
-%        University of Twente, 7500 AE Enschede, The Netherlands
-%        {\tt\small albert.author@papercept.net}}%
-%\thanks{$^{2}$Bernard D. Researcheris with the Department of Electrical Engineering, %Wright State University,
-%        Dayton, OH 45435, USA
-%        {\tt\small b.d.researcher@ieee.org}}%
-}
-
+\author{KASSOUL Mohamed, HADJ-ARAB Ibrahim, AL-YAHIAOUI Yasser, DOUMBIA Mohamed, MILHEM Ilan}
 
 \begin{document}
-
-
 
 \maketitle
 \thispagestyle{empty}
 \pagestyle{empty}
-
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{abstract}
 \input{sections/abstract}
 \end{abstract}
 
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{INTRODUCTION}
+\section{Introduction}
 \input{sections/Introduction}
 
-\section{État de l'art}
+\section{\'Etat de l'art}
 \input{sections/art_state}
 
 \section{Description de l'approche proposée}
@@ -84,33 +49,35 @@ automatique du langage(GLO-7030)
 \section{Discussion des résultats}
 \input{sections/results}
 
-\section{CONCLUSIONS}
+\section{Conclusion}
 \input{sections/conclusion}
 
+\section*{Utilisation de l'IA générative}
+\input{sections/ai_usage}
 
-
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{thebibliography}{99}
 
 \bibitem{Bajaj2016}
-P. Bajaj, D. Campos, N. Craswell, L. Deng, J. Gao, X. Liu, R. Majumder, A. McNamara, B. Mitra, T. Nguyen, M. Rosenberg, X. Song, A. Stoica, S. Tiwary, and T. Wang, ``MS MARCO: A human generated machine reading comprehension dataset,'' arXiv:1611.09268, 2016.
+P. Bajaj \emph{et al.}, ``MS MARCO: A human generated machine reading comprehension dataset,'' arXiv:1611.09268, 2016.
 
 \bibitem{Robertson2009}
-S. Robertson and H. Zaragoza, ``The probabilistic relevance framework: BM25 and beyond,'' \emph{Foundations and Trends in Information Retrieval}, vol. 3, no. 4, pp. 333--389, 2009.
+S. Robertson and H. Zaragoza, ``The probabilistic relevance framework: BM25 and beyond,'' \emph{Found. Trends Inf. Retr.}, vol. 3, no. 4, pp. 333--389, 2009.
 
 \bibitem{Karpukhin2020}
-V. Karpukhin, B. Oguz, S. Min, P. Lewis, L. Wu, S. Edunov, D. Chen, and W. Yih, ``Dense passage retrieval for open-domain question answering,'' in \emph{Proc. EMNLP}, 2020.
+V. Karpukhin \emph{et al.}, ``Dense passage retrieval for open-domain question answering,'' in \emph{Proc. EMNLP}, 2020.
 
 \bibitem{Xiao2023}
 S. Xiao, Z. Liu, P. Zhang, and N. Muennighoff, ``C-Pack: Packaged resources to advance general Chinese embedding,'' arXiv:2309.07597, 2023.
 
 \bibitem{Johnson2021}
-J. Johnson, M. Douze, and H. Jegou, ``Billion-scale similarity search with GPUs,'' \emph{IEEE Transactions on Big Data}, vol. 7, no. 3, pp. 535--547, 2021.
+J. Johnson, M. Douze, and H. Jegou, ``Billion-scale similarity search with GPUs,'' \emph{IEEE Trans. Big Data}, vol. 7, no. 3, pp. 535--547, 2021.
 
 \bibitem{Nogueira2019}
 R. Nogueira and K. Cho, ``Passage re-ranking with BERT,'' arXiv:1901.04085, 2019.
 
 \bibitem{Chen2024}
-BAAI, ``BGE reranker v2 m3 model card,'' 2024. [Online]. Available: \url{https://huggingface.co/BAAI/bge-reranker-v2-m3}
+BAAI, ``BGE reranker v2-m3 model card,'' 2024. [Online]. Available: \url{https://huggingface.co/BAAI/bge-reranker-v2-m3}
 
 \bibitem{Hinton2015}
 G. Hinton, O. Vinyals, and J. Dean, ``Distilling the knowledge in a neural network,'' arXiv:1503.02531, 2015.
@@ -121,15 +88,15 @@ C.-W. Huang and Y.-N. Chen, ``PairDistill: Pairwise relevance distillation for d
 \bibitem{Cormack2009}
 G. V. Cormack, C. L. A. Clarke, and S. Buettcher, ``Reciprocal rank fusion outperforms Condorcet and individual rank learning methods,'' in \emph{Proc. SIGIR}, 2009.
 
+\bibitem{Jiang2023}
+A. Q. Jiang \emph{et al.}, ``Mistral 7B,'' arXiv:2310.06825, 2023.
 
+\bibitem{Hu2022}
+E. J. Hu \emph{et al.}, ``LoRA: Low-rank adaptation of large language models,'' in \emph{Proc. ICLR}, 2022.
 
-
-
-
+\bibitem{Dettmers2023}
+T. Dettmers \emph{et al.}, ``QLoRA: Efficient finetuning of quantized LLMs,'' in \emph{Proc. NeurIPS}, 2023.
 
 \end{thebibliography}
-
-
-
 
 \end{document}

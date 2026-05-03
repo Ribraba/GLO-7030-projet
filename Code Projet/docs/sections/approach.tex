@@ -49,3 +49,35 @@ Le fine-tuning du bi-encodeur est réalisé sur les paires (requête, passage pe
 Une fois le fine-tuning terminé, les représentations de l'ensemble des 8,8M passages sont calculées par batch et stockées dans un index FAISS~\cite{Johnson2021} avec quantification exacte (IndexFlatIP). La recherche d'un top-100 pour une requête se fait en quelques millisecondes grâce à la recherche par produit scalaire maximum (MIPS).
 
 \input{sections/pairdistill_approach}
+
+\subsection{Re-ranking par cross-encodeur}
+
+En second stage de traitement, un cross-encodeur affine le classement produit par le premier stage (BM25). Contrairement au bi-encodeur, le cross-encodeur reçoit en entrée la concaténation \texttt{[CLS] requête [SEP] passage} et applique l'intégralité des couches d'attention sur cette séquence jointe. Chaque token de la requête peut ainsi interagir directement avec chaque token du passage, produisant un score de pertinence finement calibré.
+
+Nous utilisons \texttt{BAAI/bge-reranker-base}, un cross-encodeur de 278M paramètres basé sur l'architecture BERT. Dans notre pipeline, BM25 fournit un top-20 de candidats que le cross-encodeur reclasse pour produire un top-10 final. Ce choix de premier stage restreint fixe un plafond de rappel de $\approx$44\% (Recall@20 du BM25), mais permet de limiter le coût de l'inférence.
+
+\subsection{Re-ranking LLM : Mistral-7B avec QLoRA}
+\label{sec:mistral_approach}
+
+Notre quatrième composant exploite Mistral-7B-Instruct-v0.2~\cite{Jiang2023}, un modèle de langage autorégressif de 7 milliards de paramètres, comme reranker \emph{pointwise}. La tâche est reformulée en classification génératice : pour chaque paire (requête, passage), un prompt structuré demande au modèle de répondre ``yes'' ou ``no'' :
+
+\begin{verbatim}
+Query: {query}
+Passage: {passage}
+Is this passage relevant? Answer yes or no:
+\end{verbatim}
+
+Le score de pertinence est le log-odds extrait sur le dernier token généré :
+\begin{equation}
+s(q,p) = \text{logit}(\texttt{yes}) - \text{logit}(\texttt{no}).
+\end{equation}
+
+Pour rendre l'entraînement praticable, nous appliquons QLoRA~\cite{Dettmers2023} : le modèle de base est quantifié à 4 bits (NF4, double quantification) et des adaptateurs LoRA~\cite{Hu2022} de rang $r$ sont injectés dans les quatre modules d'attention $\{W_q, W_k, W_v, W_o\}$. Seuls ces adaptateurs sont entraînés, réduisant les paramètres entraînables à moins de 1\% du total. Nous réalisons une étude d'ablation sur $r \in \{4, 8, 16\}$.
+
+\subsection{Fusion hybride (Reciprocal Rank Fusion)}
+
+Afin d'exploiter la complémentarité entre BM25 et le dense retriever, nous implémentons la Reciprocal Rank Fusion~\cite{Cormack2009}. Le score fusionné d'un passage $p$ est :
+\begin{equation}
+s_{\text{RRF}}(p) = \sum_{r \in R} \frac{w_r}{k + \text{rank}_r(p)},
+\end{equation}
+où $k$ est un paramètre de lissage et $w_r$ un poids par système. Nous explorons différentes valeurs de $k$ et une variante pondérée par grille de recherche pour identifier la configuration optimale.

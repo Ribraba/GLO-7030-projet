@@ -1,20 +1,39 @@
-\subsection{Dense Retrieval (bi-encodeur BGE-large-en-v1.5)}
+\subsection{Baseline BM25}
 
-Le tableau~\ref{tab:dense_results} présente les métriques obtenues par le bi-encodeur fine-tuné sur 30\% du dataset d'entraînement de MS MARCO, évaluées sur l'intégralité du split de développement.
+Le tableau~\ref{tab:bm25_results} présente les métriques de la baseline BM25 sur l'intégralité du split de développement (6\,980 requêtes). Malgré sa simplicité, BM25 atteint un Recall@100 de 0.617, confirmant son efficacité comme premier stage de retrieval : il retrouve un passage pertinent dans ses 100 premiers résultats pour plus de 60\% des requêtes.
 
 \begin{table}[h]
-\caption{Résultats du dense retrieval — 30\% du dataset d'entraînement}
-\label{tab:dense_results}
+\caption{Métriques BM25 — baseline (MS MARCO dev, 6\,980 requêtes)}
+\label{tab:bm25_results}
 \begin{center}
 \begin{tabular}{|l|c|}
 \hline
 \textbf{Métrique} & \textbf{Score} \\
 \hline
-MRR@10     & 0.2575 \\
-nDCG@10    & 0.2760 \\
-Recall@10  & 0.3389 \\
-Recall@50  & 0.3768 \\
-Recall@100 & 0.3828 \\
+MRR@10     & 0.1697 \\
+nDCG@10    & 0.2127 \\
+Recall@10  & 0.3578 \\
+Recall@50  & 0.5453 \\
+Recall@100 & 0.6169 \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+\subsection{Dense Retrieval}
+
+Deux configurations ont été évaluées. Premièrement, \texttt{BGE-large-en-v1.5} pré-entraîné (sans fine-tuning) est évalué sur un sous-ensemble de 30\% du corpus et 30\% des requêtes de développement (2\,094 requêtes), produisant un MRR@10 de 0.2575. Deuxièmement, \texttt{BGE-base-en-v1.5} fine-tuné sur 20\,000 paires (1 époque, 26 min sur V100) est évalué sur 10\% du corpus (884\,182 passages) avec toutes les requêtes de développement, produisant un MRR@10 de 0.0656 (tableau~\ref{tab:dense_results}).
+
+\begin{table}[h]
+\caption{Résultats dense retrieval — MS MARCO dev}
+\label{tab:dense_results}
+\begin{center}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Système} & \textbf{MRR@10} & \textbf{R@10} & \textbf{R@100} \\
+\hline
+BGE-large ZS (30\% corpus)  & 0.2575 & 0.3389 & 0.3828 \\
+BGE-base FT (20K paires, 10\%) & 0.0656 & 0.0873 & 0.1020 \\
 \hline
 \end{tabular}
 \end{center}
@@ -22,11 +41,104 @@ Recall@100 & 0.3828 \\
 
 \subsubsection{Analyse}
 
-Le Recall@100 de 0.3828 indique que le bi-encodeur retrouve les passages pertinents dans son top-100 pour environ 38\% des requêtes, ce qui constitue une base raisonnable pour les étapes de re-ranking suivantes. Le MRR@10 de 0.2575 reflète la qualité du classement dans les 10 premiers résultats~: le modèle dense positionne en moyenne la première réponse correcte autour du rang 4.
+Le fine-tuning de BGE-base sur 20\,000 exemples dégrade fortement les performances par rapport au modèle pré-entraîné plus grand (MRR@10~: 0.0656 vs 0.2575). Deux facteurs expliquent ce résultat~: (1) BGE-large (336M) surpasse structurellement BGE-base (110M), et (2) 20\,000 exemples sont insuffisants pour fine-tuner efficacement un bi-encodeur — la littérature recommande $>$100K paires avec des négatifs difficiles. Ces contraintes illustrent l'importance critique du volume de données et de la taille du modèle pour le dense retrieval.
 
-\subsubsection{Limitations et effet du sous-échantillonnage}
-
-Ces résultats sont obtenus avec seulement 30\% des données d'entraînement disponibles, en raison des contraintes de temps évoquées dans la section précédente. Il est raisonnable d'anticiper une amélioration des performances avec le dataset complet, notamment sur le MRR@10 et le nDCG@10, car le modèle n'a pas été exposé à la diversité complète des paires d'entraînement. La littérature montre typiquement que les bi-encodeurs bénéficient significativement d'un plus grand volume de données d'entraînement~\cite{Karpukhin2020}.
-
+Le Recall@100 du modèle pré-entraîné (0.383) reste inférieur à BM25 (0.617), ce qui souligne la difficulté à dépasser BM25 comme premier stage sans un entraînement adapté au domaine.
 
 \input{sections/pairdistill_results}
+
+\subsection{Cross-encodeur BGE-reranker-base}
+
+Le tableau~\ref{tab:ce_results} compare le cross-encodeur en mode zero-shot et fine-tuné sur 5\,000 triplets. Les deux configurations reclassent le top-20 de BM25 (plafond de rappel~: Recall@20~$\approx$~0.437).
+
+\begin{table}[h]
+\caption{Résultats cross-encodeur BGE-reranker-base — MS MARCO dev}
+\label{tab:ce_results}
+\begin{center}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Modèle} & \textbf{MRR@10} & \textbf{nDCG@10} & \textbf{R@10} & \textbf{ms/q} \\
+\hline
+BM25 (référence) & 0.1697 & 0.2127 & 0.3578 & — \\
+CE zero-shot     & \textbf{0.2965} & \textbf{0.3274} & \textbf{0.4342} & 11.2 \\
+CE fine-tuné     & 0.2806 & 0.3150 & 0.4318 & — \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+\subsubsection{Analyse}
+
+Le résultat le plus frappant est que le fine-tuning \emph{dégrade} légèrement les performances par rapport au mode zero-shot ($\Delta$MRR@10~=~$-$0.016). Avec seulement 5\,000 triplets et 1 époque d'entraînement, le signal supervisé est insuffisant pour modifier favorablement un modèle déjà pré-entraîné sur des tâches de ranking similaires. Ce phénomène est documenté dans la littérature~: le few-shot fine-tuning de rerankers nécessite des hard negatives de qualité et un volume important de données.
+
+Le cross-encodeur zero-shot atteint le meilleur MRR@10 de l'ensemble du pipeline (0.2965) avec une latence très compétitive (11.2 ms/requête). Son Recall@10 de 0.434 approche le plafond de 0.437 fixé par le premier stage BM25 (taux d'utilisation de 99\%), confirmant l'efficacité du reclassement.
+
+\subsection{Mistral-7B LoRA — Ablation sur le rang}
+
+Le tableau~\ref{tab:mistral_results} présente les résultats de l'ablation sur le rang LoRA. Tous les variants reclassent le top-20 BM25 pour produire un top-10 final.
+
+\begin{table}[h]
+\caption{Ablation sur le rang LoRA — Mistral-7B (MS MARCO dev)}
+\label{tab:mistral_results}
+\begin{center}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Modèle} & \textbf{MRR@10} & \textbf{nDCG@10} & \textbf{R@10} & \textbf{ms/q} \\
+\hline
+Mistral zero-shot  & 0.2043 & 0.2457 & 0.3843 & 1724 \\
+Mistral LoRA $r=4$ & 0.2676 & 0.3000 & 0.4067 & — \\
+Mistral LoRA $r=8$ & \textbf{0.2748} & \textbf{0.3099} & \textbf{0.4275} & 1862 \\
+Mistral LoRA $r=16$ & 0.2697 & 0.3027 & 0.4107 & — \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+\subsubsection{Analyse}
+
+Le fine-tuning apporte un gain substantiel par rapport au zero-shot~: $+$0.070 MRR@10 pour $r=8$. Le rang $r=8$ constitue le meilleur compromis — $r=16$ ne progresse pas et régresse légèrement, indiquant que la capacité additionnelle de l'adaptateur ne compense pas le risque d'overfitting sur 10\,000 exemples.
+
+Cependant, le meilleur Mistral LoRA ($r=8$, MRR@10~=~0.2748) reste inférieur au cross-encodeur zero-shot (0.2965) pour un coût d'inférence 166$\times$ supérieur (1862 ms vs 11.2 ms par requête). Ce compromis latence-performance défavorable illustre les limitations des LLM comme rerankers dans des contextes à contraintes d'inférence~: la richesse contextuelle de Mistral ne compense pas son coût sur cette tâche.
+
+La perte d'entraînement décroît de manière stable pour tous les rangs (de $\approx$0.86 à $\approx$0.31 sur 600 étapes optimiseur), confirmant la convergence de l'apprentissage.
+
+\subsection{Fusion hybride (RRF)}
+
+La fusion RRF entre BM25 et le dense retriever fine-tuné (BGE-base FT, MRR@10~=~0.066) produit des résultats systématiquement inférieurs à BM25 seul, avec le meilleur MRR@10 obtenu à $k=30$~: 0.110 (contre 0.170 pour BM25). La recherche de poids optimaux par grille ($w_{\text{BM25}}, w_{\text{dense}} \in [0,1]$) converge vers $w_{\text{dense}}=0$, ce qui revient à utiliser BM25 seul.
+
+Ce résultat s'explique directement~: la fusion RRF n'est bénéfique que si les deux systèmes sont complémentaires et compétitifs. Un dense retriever avec MRR@10~=~0.066 produit un bruit de classement qui nuit à la fusion. Avec un dense retriever compétitif (e.g. BGE-large pré-entraîné, MRR@10~=~0.257), le RRF aurait vraisemblablement apporté un gain.
+
+\subsection{Comparaison globale}
+
+Le tableau~\ref{tab:global_comparison} récapitule toutes les configurations évaluées. La figure~\ref{fig:mrr_comparison} illustre les performances MRR@10.
+
+\begin{table}[h]
+\caption{Comparaison globale — MS MARCO dev}
+\label{tab:global_comparison}
+\begin{center}
+\scriptsize
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Système} & \textbf{MRR@10} & \textbf{nDCG@10} & \textbf{R@10} & \textbf{R@100} \\
+\hline
+BM25                  & 0.170 & 0.213 & 0.358 & \textbf{0.617} \\
+BGE-large ZS          & 0.257 & 0.276 & 0.339 & 0.383 \\
+BGE-base FT           & 0.066 & 0.070 & 0.087 & 0.102 \\
+PairDistill (BGE-sm.) & 0.264 & 0.291 & 0.383 & 0.561 \\
+CE-base zero-shot     & \textbf{0.297} & \textbf{0.327} & \textbf{0.434} & — \\
+CE-base fine-tuné     & 0.281 & 0.315 & 0.432 & — \\
+Mistral zero-shot     & 0.204 & 0.246 & 0.384 & — \\
+Mistral LoRA $r=8$    & 0.275 & 0.310 & 0.428 & — \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\columnwidth]{../results/analysis/09_results_comparison/mrr_comparison.png}
+  \caption{Comparaison MRR@10 de tous les systèmes sur MS MARCO dev. Les rerankers (CE, Mistral) opèrent sur le top-20 BM25.}
+  \label{fig:mrr_comparison}
+\end{figure}
+
+Plusieurs tendances se dégagent. BM25 maintient le meilleur Recall@100 (0.617), ce qui le rend indispensable comme premier stage de retrieval. Parmi les rerankers, le cross-encodeur zero-shot domine sur le MRR@10 (0.2965) avec la latence la plus faible (11 ms/requête). PairDistill se distingue par un Recall@100 élevé (0.561) malgré l'utilisation d'un student compact de 33M paramètres, confirmant l'intérêt de la distillation pour le premier stage. Le fine-tuning des rerankers avec peu de données s'avère contre-productif (cross-encoder FT~$<$~ZS), soulignant l'importance du volume de données supervisées.

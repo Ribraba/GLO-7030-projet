@@ -1,0 +1,22 @@
+Notre équipe a utilisé des assistants IA (principalement Claude Code d'Anthropic et ChatGPT-4o d'OpenAI) à deux niveaux~: la génération de code et le lissage grammatical du rapport.
+
+\subsection*{Génération de code}
+
+L'IA a été utilisée pour générer des fonctions spécifiques, notamment~:
+\begin{itemize}
+  \item \texttt{make\_collate\_fn()} dans \texttt{scripts/reranker/train.py}~: collation des batches pour l'entraînement pointwise yes/no, avec masquage des labels sur tous les tokens sauf le dernier.
+  \item \texttt{MistralLoRAReranker.\_forward\_batch()} dans \texttt{src/retrieval/reranker/mistral\_lora\_reranker.py}~: scoring par log-odds (\texttt{logit(yes) - logit(no)}).
+  \item \texttt{PairDistillTrainer.\_generate\_pairs()} dans \texttt{src/retrieval/pairdistill/trainer.py}~: génération des paires de distillation à partir du classement teacher.
+  \item La structure de l'évaluation unifiée (\texttt{src/evaluation/metrics.py}) calculant MRR@10, nDCG@10 et Recall@k.
+\end{itemize}
+
+Exemples de prompts représentatifs utilisés~:
+\begin{itemize}
+  \item \emph{``Écris une fonction Python qui génère des paires (p+, p-) à partir d'un classement BM25 pour la distillation pairwise, avec un écart minimal de rang et de score.''}
+  \item \emph{``Comment implémenter un reranker LLM pointwise avec QLoRA sur Mistral-7B en PyTorch~?''}
+  \item \emph{``Génère une boucle d'entraînement avec gradient accumulation et cosine scheduler pour un modèle PEFT.''}
+\end{itemize}
+
+\subsection*{Lissage grammatical du rapport}
+
+Certaines sections du rapport ont été soumises à un lissage grammatical par IA, notamment les sections Introduction, État de l'art et la présente section. Les idées, analyses, interprétations des résultats et conclusions restent entièrement le travail des auteurs. Le code et les expériences ont été conçus, lancés et analysés indépendamment.

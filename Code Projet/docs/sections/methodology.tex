@@ -85,7 +85,6 @@ Le chargement des qrels distingue les formats BEIR et MS MARCO/TREC. Dans MS MAR
 
 BM25 est utilisé comme teacher pour produire un top-100 par requête d'entraînement. Les exemples de distillation sont ensuite générés en paires ordonnées. Pour chaque requête, jusqu'à quatre paires sont créées en comparant un passage favorisé par le teacher à un passage moins bien classé. Nous imposons un écart minimal de cinq positions et un écart minimal de score de 0,01 afin d'éviter des préférences trop ambiguës.
 
-\newpage
 Les principaux hyperparamètres de cette expérience sont résumés dans le tableau~\ref{tab:pairdistill_config} :
 
 \begin{table}[H]

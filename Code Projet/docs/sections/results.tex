@@ -94,7 +94,6 @@ Le résultat le plus significatif est le Recall@100 de 0.5611. Il signifie que l
   \label{fig:pd_recall}
 \end{figure}
 
-\newpage
 Ces résultats (figure~\ref{fig:pd_recall}) ne doivent pas être interprétés comme une comparaison isolée contre BM25, car le student apprend explicitement à imiter un teacher lexical et n'est pas évalué sur les 6\,980 requêtes complètes du dev. L'intérêt expérimental est de montrer qu'un modèle dense léger (33M paramètres) peut absorber le signal de ranking BM25 et produire un retriever rapide avec un Recall@100 de 0.561 dans un protocole de sous-corpus réaliste et reproductible.
 
 \subsection{Cross-encodeur BGE-reranker-base}
@@ -155,6 +154,7 @@ Mistral LoRA $r=16$ & 0.2697 & 0.3027 & 0.4107 & — \\
 \end{center}
 \end{table}
 
+\newpage
 \begin{figure}[ht]
   \centering
   \includegraphics[width=\columnwidth]{../results/analysis/05_mistral_reranker/lora_rank_ablation.png}
@@ -188,7 +188,6 @@ Cependant, le meilleur Mistral LoRA ($r=8$, MRR@10~=~0.2748) reste inférieur au
 
 La fusion RRF entre BM25 et le seul dense retriever disponible avec un run complet (BGE-base FT, MRR@10~=~0.066) produit des résultats systématiquement inférieurs à BM25 seul. Le meilleur MRR@10 est de 0.110 pour $k=30$ (contre 0.170 pour BM25). La recherche de poids optimaux par grille ($w_{\text{BM25}}, w_{\text{dense}} \in [0,1]$) converge vers $w_{\text{dense}}=0$, ce qui revient à ignorer le dense retriever.
 
-\newpage
 \subsubsection{Analyse et limitation}
 
 Ce résultat découle d'une contrainte pratique~: seuls deux retrivers disposent d'un fichier de run complet utilisable pour la fusion (\texttt{run.json} contenant les rankings sur 6\,980 requêtes)~: BM25 et BGE-base FT. Ce dernier est trop dégradé (MRR@10~=~0.066) pour apporter un signal utile~; sa liste de candidats introduit plus de bruit que d'information.
@@ -208,7 +207,6 @@ La littérature montre que RRF est bénéfique lorsque les deux systèmes sont c
 
 L'inspection des exemples qualitatifs sauvegardés avec chaque run montre un effet classique sur MS MARCO : plusieurs passages classés comme faux positifs par les métriques sont en réalité des paraphrases ou quasi-duplicates très proches du passage annoté. Ce phénomène est visible en particulier pour les rerankers, qui remontent souvent des passages sémantiquement corrects mais non marqués positifs dans les qrels. Cette observation ne remet pas en cause l'utilité des métriques officielles, mais elle explique pourquoi certains gains qualitatifs ne se traduisent pas toujours en gains quantitatifs aussi nets.
 
-\newpage
 \subsection{Synthèse par famille expérimentale}
 
 \begin{table}[ht]

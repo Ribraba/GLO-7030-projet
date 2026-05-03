@@ -1,0 +1,38 @@
+=== PairDistill-lite BM25 | Dataset: msmarco ===
+Student: BAAI/bge-small-en-v1.5
+Train split: train | Eval split: dev
+MS MARCO files not found — downloading...
+MS MARCO ready at data/msmarco
+MS MARCO train queries missing — rebuilding queries.jsonl...
+MS MARCO ready at data/msmarco
+Train queries: 10,000
+Corpus loaded: 884,000 passages
+Construction de l'index BM25 sur 884,000 passages...
+Index BM25 construit.
+Index sauvegardé dans data/msmarco/bm25_index_qrelsaware_maxcorpus884000.pkl
+Teacher rankings saved to results/pairdistill_bm25_teacher_msmarco_train_qrelsaware_maxcorpus884000_maxtrainq10000.jsonl
+Pairwise examples: 39,983
+Training history:
+[
+  {
+    "epoch": 1,
+    "loss": 0.6431147246852965,
+    "examples": 39983
+  },
+  {
+    "epoch": 2,
+    "loss": 0.6240794886492164,
+    "examples": 39983
+  }
+]
+Eval queries: 412
+
+=== Metrics ===
+  MRR@10: 0.2645
+  nDCG@10: 0.2910
+  Recall@10: 0.3827
+  Recall@50: 0.5166
+  Recall@100: 0.5611
+Artefacts sauvegardés dans results/pairdistill_bm25_10pct/
+
+Run complete. Results in: results/pairdistill_bm25_10pct/

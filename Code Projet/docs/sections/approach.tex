@@ -22,11 +22,7 @@ BM25~\cite{Robertson2009} est un modèle de pondération probabiliste qui attrib
 
 Nous utilisons la bibliothèque \texttt{rank\_bm25} pour construire l'index inversé sur l'ensemble des 8,8M passages. Le corpus est tokenisé par simple découpage sur les espaces après mise en minuscules. L'index est construit une seule fois puis réutilisé pour toutes les requêtes.
 
-Pour chaque requête, le retriever retourne les 1\,000 premiers passages (\texttt{top-1000}) afin de maximiser le Recall@100 fourni aux étapes suivantes. Le format de sortie suit la convention commune du projet~:
-
-\begin{verbatim}
-results = {qid: [(pid, score), ...]}
-\end{verbatim}
+Pour chaque requête, le retriever retourne les 1\,000 premiers passages (\texttt{top-1000}) afin de maximiser le Recall@100 fourni aux étapes suivantes. Le format de sortie commun est \texttt{results = \{qid: [(pid, score), ...\}\}}.
 
 BM25 constitue notre point de comparaison de référence. Toutes les approches suivantes sont évaluées par rapport à ses performances sur le split de développement.
 
@@ -61,11 +57,11 @@ Nous utilisons \texttt{BAAI/bge-reranker-base}, un cross-encodeur de 278M param�
 
 Notre quatrième composant exploite Mistral-7B-Instruct-v0.2~\cite{Jiang2023}, un modèle de langage autorégressif de 7 milliards de paramètres, comme reranker \emph{pointwise}. La tâche est reformulée en classification génératice : pour chaque paire (requête, passage), un prompt structuré demande au modèle de répondre ``yes'' ou ``no'' :
 
-\begin{verbatim}
+\begin{Verbatim}
 Query: {query}
 Passage: {passage}
 Is this passage relevant? Answer yes or no:
-\end{verbatim}
+\end{Verbatim}
 
 Le score de pertinence est le log-odds extrait sur le dernier token généré :
 \begin{equation}

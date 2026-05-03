@@ -1,26 +1,55 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%2345678901234567890123456789012345678901234567890123456789012345678901234567890
-%        1         2         3         4         5         6         7         8
-\documentclass[letterpaper, 10 pt, conference]{ieeeconf}
+\documentclass[letterpaper, 10pt, conference]{ieeeconf}
 
 \IEEEoverridecommandlockouts
 \overrideIEEEmargins
 
-\usepackage[utf8]{inputenc}
+% ── Encodage & polices ────────────────────────────────────────────────────────
+\usepackage{lmodern}           % Latin Modern : rendu PDF nettement meilleur
 \usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}         % Justification et crénage améliorés
+
+% ── Langue ────────────────────────────────────────────────────────────────────
+% On n'utilise PAS babel[french] : il ajoute des espaces fines avant : ; ! ?
+% qui cassent la mise en page IEEE dans un document technique.
 \usepackage[french]{babel}
+\frenchbsetup{AutoSpacePunctuation=false}  % désactive l'espacement automatique
+
+% ── Maths & symboles ─────────────────────────────────────────────────────────
 \usepackage{amsmath}
 \usepackage{amssymb}
+
+% ── Mise en page & figures ────────────────────────────────────────────────────
 \usepackage{graphicx}
 \usepackage{url}
-\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
 
+% ── Tableaux ─────────────────────────────────────────────────────────────────
+\usepackage{booktabs}
+\renewcommand{\arraystretch}{1.18}   % espacement vertical dans les tableaux
+
+% ── Code inline ──────────────────────────────────────────────────────────────
+\usepackage{fancyvrb}
+\fvset{fontsize=\small, frame=single, framesep=3pt, rulecolor=\color{gray}}
+\usepackage{xcolor}
+
+% ── Espacement léger entre paragraphes ───────────────────────────────────────
+\setlength{\parskip}{1.5pt plus 1pt}
+
+% ─────────────────────────────────────────────────────────────────────────────
 \title{\LARGE \bf
-Recherche de passages sur MS MARCO~: pipeline modulaire\\
-BM25, bi-encodeurs, distillation, cross-encodeur et LLM reranker
+Recherche de passages sur MS MARCO : pipeline modulaire\\[2pt]
+{\large BM25, bi-encodeurs, distillation par paires, cross-encodeur et LLM reranker}
 }
 
-\author{KASSOUL Mohamed, HADJ-ARAB Ibrahim, AL-YAHIAOUI Yasser, DOUMBIA Mohamed, MILHEM Ilan}
+\author{%
+  Mohamed Kassoul\quad
+  Ibrahim Hadj-Arab\quad
+  Yasser Al-Yahiaoui\quad
+  Mohamed Doumbia\quad
+  Ilan Milhem
+}
 
 \begin{document}
 
@@ -28,16 +57,16 @@ BM25, bi-encodeurs, distillation, cross-encodeur et LLM reranker
 \thispagestyle{empty}
 \pagestyle{empty}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ─────────────────────────────────────────────────────────────────────────────
 \begin{abstract}
 \input{sections/abstract}
 \end{abstract}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ─────────────────────────────────────────────────────────────────────────────
 \section{Introduction}
 \input{sections/Introduction}
 
-\section{\'Etat de l'art}
+\section{État de l'art}
 \input{sections/art_state}
 
 \section{Description de l'approche proposée}
@@ -55,14 +84,14 @@ BM25, bi-encodeurs, distillation, cross-encodeur et LLM reranker
 \section*{Utilisation de l'IA générative}
 \input{sections/ai_usage}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ─────────────────────────────────────────────────────────────────────────────
 \begin{thebibliography}{99}
 
 \bibitem{Bajaj2016}
 P. Bajaj \emph{et al.}, ``MS MARCO: A human generated machine reading comprehension dataset,'' arXiv:1611.09268, 2016.
 
 \bibitem{Robertson2009}
-S. Robertson and H. Zaragoza, ``The probabilistic relevance framework: BM25 and beyond,'' \emph{Found. Trends Inf. Retr.}, vol. 3, no. 4, pp. 333--389, 2009.
+S. Robertson and H. Zaragoza, ``The probabilistic relevance framework: BM25 and beyond,'' \emph{Found. Trends Inf. Retr.}, vol.~3, no.~4, pp. 333--389, 2009.
 
 \bibitem{Karpukhin2020}
 V. Karpukhin \emph{et al.}, ``Dense passage retrieval for open-domain question answering,'' in \emph{Proc. EMNLP}, 2020.
@@ -71,7 +100,7 @@ V. Karpukhin \emph{et al.}, ``Dense passage retrieval for open-domain question a
 S. Xiao, Z. Liu, P. Zhang, and N. Muennighoff, ``C-Pack: Packaged resources to advance general Chinese embedding,'' arXiv:2309.07597, 2023.
 
 \bibitem{Johnson2021}
-J. Johnson, M. Douze, and H. Jegou, ``Billion-scale similarity search with GPUs,'' \emph{IEEE Trans. Big Data}, vol. 7, no. 3, pp. 535--547, 2021.
+J. Johnson, M. Douze, and H. Jégou, ``Billion-scale similarity search with GPUs,'' \emph{IEEE Trans. Big Data}, vol.~7, no.~3, pp. 535--547, 2021.
 
 \bibitem{Nogueira2019}
 R. Nogueira and K. Cho, ``Passage re-ranking with BERT,'' arXiv:1901.04085, 2019.

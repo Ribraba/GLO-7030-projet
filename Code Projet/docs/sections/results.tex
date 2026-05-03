@@ -75,7 +75,7 @@ Le cross-encodeur zero-shot atteint le meilleur MRR@10 de l'ensemble du pipeline
 
 \subsection{Mistral-7B LoRA — Ablation sur le rang}
 
-Le tableau~\ref{tab:mistral_results} présente les résultats de l'ablation sur le rang LoRA. Tous les variants reclassent le top-20 BM25 pour produire un top-10 final.
+Le tableau~\ref{tab:mistral_results} et la figure~\ref{fig:lora_ablation} présentent les résultats de l'ablation sur le rang LoRA. Tous les variants reclassent le top-20 BM25 pour produire un top-10 final.
 
 \begin{table}[h]
 \caption{Ablation sur le rang LoRA — Mistral-7B (MS MARCO dev)}
@@ -94,19 +94,39 @@ Mistral LoRA $r=16$ & 0.2697 & 0.3027 & 0.4107 & — \\
 \end{center}
 \end{table}
 
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\columnwidth]{../results/analysis/05_mistral_reranker/lora_rank_ablation.png}
+  \caption{Ablation sur le rang LoRA pour Mistral-7B. Le rang $r=8$ est optimal~; $r=16$ régresse légèrement.}
+  \label{fig:lora_ablation}
+\end{figure}
+
 \subsubsection{Analyse}
 
-Le fine-tuning apporte un gain substantiel par rapport au zero-shot~: $+$0.070 MRR@10 pour $r=8$. Le rang $r=8$ constitue le meilleur compromis — $r=16$ ne progresse pas et régresse légèrement, indiquant que la capacité additionnelle de l'adaptateur ne compense pas le risque d'overfitting sur 10\,000 exemples.
+Le fine-tuning apporte un gain substantiel par rapport au zero-shot~: $+$0.070 MRR@10 pour $r=8$. Le rang $r=8$ constitue le meilleur compromis — $r=16$ ne progresse pas et régresse légèrement, indiquant que la capacité additionnelle de l'adaptateur ne compense pas le risque d'overfitting sur 10\,000 exemples. La figure~\ref{fig:mistral_loss} confirme une convergence stable pour tous les rangs (perte de $\approx$0.86 à $\approx$0.31 sur 600 étapes).
 
-Cependant, le meilleur Mistral LoRA ($r=8$, MRR@10~=~0.2748) reste inférieur au cross-encodeur zero-shot (0.2965) pour un coût d'inférence 166$\times$ supérieur (1862 ms vs 11.2 ms par requête). Ce compromis latence-performance défavorable illustre les limitations des LLM comme rerankers dans des contextes à contraintes d'inférence~: la richesse contextuelle de Mistral ne compense pas son coût sur cette tâche.
+Cependant, le meilleur Mistral LoRA ($r=8$, MRR@10~=~0.2748) reste inférieur au cross-encodeur zero-shot (0.2965) pour un coût d'inférence 166$\times$ supérieur (1862 ms vs 11.2 ms par requête). Ce compromis latence-performance défavorable illustre les limitations des LLM comme rerankers dans des contextes à contraintes d'inférence.
 
-La perte d'entraînement décroît de manière stable pour tous les rangs (de $\approx$0.86 à $\approx$0.31 sur 600 étapes optimiseur), confirmant la convergence de l'apprentissage.
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\columnwidth]{../results/analysis/05_mistral_reranker/training_loss_curves.png}
+  \caption{Courbes de perte (BCE) pour les trois variants LoRA. La décroissance est régulière et similaire quel que soit le rang.}
+  \label{fig:mistral_loss}
+\end{figure}
 
 \subsection{Fusion hybride (RRF)}
 
-La fusion RRF entre BM25 et le dense retriever fine-tuné (BGE-base FT, MRR@10~=~0.066) produit des résultats systématiquement inférieurs à BM25 seul, avec le meilleur MRR@10 obtenu à $k=30$~: 0.110 (contre 0.170 pour BM25). La recherche de poids optimaux par grille ($w_{\text{BM25}}, w_{\text{dense}} \in [0,1]$) converge vers $w_{\text{dense}}=0$, ce qui revient à utiliser BM25 seul.
+\subsubsection{Résultats obtenus}
 
-Ce résultat s'explique directement~: la fusion RRF n'est bénéfique que si les deux systèmes sont complémentaires et compétitifs. Un dense retriever avec MRR@10~=~0.066 produit un bruit de classement qui nuit à la fusion. Avec un dense retriever compétitif (e.g. BGE-large pré-entraîné, MRR@10~=~0.257), le RRF aurait vraisemblablement apporté un gain.
+La fusion RRF entre BM25 et le seul dense retriever disponible avec un run complet (BGE-base FT, MRR@10~=~0.066) produit des résultats systématiquement inférieurs à BM25 seul. Le meilleur MRR@10 est de 0.110 pour $k=30$ (contre 0.170 pour BM25). La recherche de poids optimaux par grille ($w_{\text{BM25}}, w_{\text{dense}} \in [0,1]$) converge vers $w_{\text{dense}}=0$, ce qui revient à ignorer le dense retriever.
+
+\subsubsection{Analyse et limitation}
+
+Ce résultat découle d'une contrainte pratique~: seuls deux retrivers disposent d'un fichier de run complet utilisable pour la fusion (\texttt{run.json} contenant les rankings sur 6\,980 requêtes)~: BM25 et BGE-base FT. Ce dernier est trop dégradé (MRR@10~=~0.066) pour apporter un signal utile~; sa liste de candidats introduit plus de bruit que d'information.
+
+Les retrievers plus compétitifs (BGE-large ZS, MRR@10~=~0.257~; PairDistill, MRR@10~=~0.264, Recall@100~=~0.561) n'ont pas produit de fichiers de run comparables sur l'ensemble du corpus~: BGE-large a été évalué sur un sous-ensemble de corpus (30\%), et PairDistill ne génère pas de run.json dans son protocole actuel. Relancer ces évaluations n'était plus possible dans le temps imparti.
+
+La littérature montre que RRF est bénéfique lorsque les deux systèmes sont complémentaires et compétitifs~\cite{Cormack2009}. Une fusion BM25~+~PairDistill ou BM25~+~BGE-large ZS aurait été particulièrement intéressante compte tenu des forces complémentaires de ces systèmes (BM25 excelle sur le Recall@100, PairDistill sur le MRR). Cette expérience constitue une perspective directe pour des travaux futurs.
 
 \subsection{Comparaison globale}
 

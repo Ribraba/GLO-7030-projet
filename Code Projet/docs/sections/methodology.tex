@@ -79,4 +79,31 @@ Longueur max séquence & 256 tokens \\
 \end{center}
 \end{table}
 
-Chaque variant (r=4, 8, 16) est entraîné indépendamment (Seed 42), puis évalué en reclassant le top-20 BM25 pour produire un top-10 final.
+Chaque variant ($r \in \{4, 8, 16\}$) est entraîné indépendamment (Seed 42), puis évalué en reclassant le top-20 BM25 pour produire un top-10 final.
+
+\subsection{Coûts computationnels mesurés}
+
+Le tableau~\ref{tab:compute_times} résume les durées d'entraînement et d'inférence mesurées sur l'infrastructure ICE (GPU NVIDIA V100/A100).
+
+\begin{table}[h]
+\caption{Temps d'entraînement et d'inférence (GPU ICE)}
+\label{tab:compute_times}
+\begin{center}
+\scriptsize
+\begin{tabular}{|l|l|c|}
+\hline
+\textbf{Modèle} & \textbf{Phase} & \textbf{Durée} \\
+\hline
+BGE-base FT & Entraînement (20K paires, 1 ép.) & 26 min \\
+BGE-base FT & Évaluation (884K passages) & 5h 53 min \\
+Cross-encodeur BGE ZS & Évaluation (6\,980 requêtes) & $\approx$1 min \\
+Mistral ZS & Évaluation (6\,980 req., 1724 ms/q) & $\approx$3h 21 min \\
+Mistral LoRA $r=8$ & Évaluation (6\,980 req., 1862 ms/q) & $\approx$3h 37 min \\
+Mistral (tous variants) & Évaluation complète & 7h 43 min \\
+PairDistill & Entraînement (39\,983 paires, 2 ép.) & $<$3h (Slurm) \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+Ces mesures soulignent le déséquilibre radical entre le cross-encodeur (1 min d'évaluation) et Mistral ($>$3h pour le même nombre de requêtes), ce qui devra être pris en compte dans tout déploiement.

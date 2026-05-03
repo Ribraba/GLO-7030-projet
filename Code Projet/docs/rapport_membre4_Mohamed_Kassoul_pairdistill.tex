@@ -98,36 +98,35 @@ des \texttt{qrels} étaient souvent absents du sous-corpus. Le protocole a donc
 été corrigé: le sous-corpus est maintenant \emph{qrels-aware}, c'est-à-dire
 qu'il conserve d'abord les passages pertinents nécessaires à l'entraînement et
 à l'évaluation, puis complète avec des passages de fond jusqu'à la taille
-souhaitée. Le sous-ensemble expérimental final est:
+souhaitée. Le run final utilise environ 10\% du corpus MS MARCO:
 
 \begin{center}
 \begin{tabular}{lrr}
 \toprule
 Élément & Nombre utilisé & Proportion approximative \\
 \midrule
-Passages du corpus & 100\,000 & 1.13\% du corpus complet \\
-Requêtes de distillation & 1\,000 & 14.33\% du dev-small (\(\sim\)6\,980) \\
+Passages du corpus & 884\,000 & 10.00\% du corpus complet \\
+Requêtes de distillation & 10\,000 & split train MS MARCO \\
 Requêtes d'évaluation retenues & 412 & 5.90\% du dev-small (\(\sim\)6\,980) \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-Cette configuration est raisonnable pour une session interactive GPU de 24 CPU,
-52 Go de RAM et un accès GPU partagé. Elle permet de tester la méthode sans
-payer le coût du corpus complet de 8.8 millions de passages. L'argument
+Cette configuration est raisonnable pour un job Slurm GPU de 32 CPU,
+32 Go de RAM et un accès GPU partagé. Elle permet de tester la méthode sur une
+fraction substantielle du corpus sans payer le coût du corpus complet de 8.8
+millions de passages. L'argument
 \texttt{--max-eval-queries 500} a été utilisé, mais seulement 412 requêtes ont
 été retenues après filtrage, car l'évaluation ne conserve que les requêtes dont
 au moins un passage pertinent est présent dans le sous-corpus.
 
 \paragraph{Limite méthodologique.}
-Le loader actuellement disponible dans le dépôt prépare surtout le split
-\texttt{dev-small}. Ainsi, le job soumis utilise le même split source pour la
-distillation et l'évaluation. Les résultats obtenus doivent donc être présentés
-comme une validation expérimentale interne sur sous-ensemble, et non comme une
-évaluation finale avec séparation train/test idéale. Pour une version finale
-plus stricte, il faudrait soit charger un vrai split train MS MARCO, soit
-séparer explicitement les requêtes du dev-small en deux sous-ensembles
-disjoints.
+La version finale utilise maintenant un protocole plus propre que le premier
+essai: la distillation est faite sur le split \texttt{train}, tandis que
+l'évaluation est faite sur le split \texttt{dev}. Les résultats restent
+toutefois liés au sous-corpus qrels-aware de 884\,000 passages; ils sont donc
+comparables directement seulement à des systèmes évalués avec le même
+sous-corpus et les mêmes requêtes retenues.
 
 \paragraph{Correction du format des qrels.}
 Une correction importante a aussi été apportée au chargement des jugements de
@@ -203,7 +202,7 @@ les requêtes d'évaluation. Le classement est produit par similarité cosinus,
 équivalente au produit scalaire sur embeddings normalisés. Comme
 \texttt{faiss-cpu} n'a pas pu être installé sur le serveur, l'option
 \texttt{--no-faiss} est utilisée et la recherche dense repose sur un fallback
-NumPy. Pour 100\,000 passages et 412 requêtes évaluées, ce choix reste
+NumPy. Pour 884\,000 passages et 412 requêtes évaluées, ce choix reste
 acceptable.
 
 \section{Fichiers Python ajoutés}
@@ -247,8 +246,7 @@ Document court d'utilisation avec les commandes serveur et smoke test.
 
 \section{Hyperparamètres de l'expérience serveur}
 
-Le run final a été lancé dans une session interactive GPU, avec les
-hyperparamètres suivants:
+Le run final a été lancé avec Slurm, avec les hyperparamètres suivants:
 
 \begin{center}
 \begin{tabular}{ll}
@@ -256,12 +254,14 @@ hyperparamètres suivants:
 Paramètre & Valeur \\
 \midrule
 Modèle étudiant & \texttt{BAAI/bge-small-en-v1.5} \\
-Passages utilisés & \texttt{--max-corpus 100000} \\
-Requêtes de distillation & \texttt{--max-train-queries 1000} \\
+Passages utilisés & \texttt{--max-corpus 884000} \\
+Split d'entraînement & \texttt{train} \\
+Split d'évaluation & \texttt{dev} \\
+Requêtes de distillation & \texttt{--max-train-queries 10000} \\
 Requêtes d'évaluation demandées & \texttt{--max-eval-queries 500} \\
 Requêtes d'évaluation retenues & 412 \\
 Époques & \texttt{--epochs 2} \\
-Batch size & \texttt{--batch-size 8} \\
+Batch size & \texttt{--batch-size 16} \\
 Top-k teacher BM25 & \texttt{--teacher-top-k 100} \\
 Top-k évaluation & \texttt{--top-k 100} \\
 Paires par requête & 4 \\
@@ -274,7 +274,7 @@ Weight decay & 0.01 \\
 Température teacher & 5.0 \\
 Température student & 1.0 \\
 Backend dense & NumPy, avec \texttt{--no-faiss} \\
-Ressources utilisées & Session interactive: 24 CPU, 52 Go RAM, GPU partagé \\
+Ressources utilisées & Slurm: 32 CPU, 32 Go RAM, GPU partagé, 21 h \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -283,17 +283,17 @@ La commande correspondante est:
 
 \begin{verbatim}
 python scripts/run_pairdistill_bm25.py \
-    --max-corpus 100000 \
-    --max-train-queries 1000 \
+    --max-corpus 884000 \
+    --max-train-queries 10000 \
     --max-eval-queries 500 \
     --epochs 2 \
-    --batch-size 8 \
+    --batch-size 16 \
     --teacher-top-k 100 \
     --top-k 100 \
     --device cuda \
     --no-faiss \
-    --output-dir models/pairdistill_bm25_100k_fixed \
-    --run-dir results/pairdistill_bm25_100k_fixed
+    --output-dir models/pairdistill_bm25_10pct \
+    --run-dir results/pairdistill_bm25_10pct
 \end{verbatim}
 
 \section{Métriques mesurées}
@@ -314,11 +314,11 @@ métriques principales sont:
 Les artefacts produits par le script sont:
 
 \begin{itemize}
-    \item \texttt{results/pairdistill\_bm25\_100k\_fixed/metrics.json};
-    \item \texttt{results/pairdistill\_bm25\_100k\_fixed/per\_query\_metrics.json};
-    \item \texttt{results/pairdistill\_bm25\_100k\_fixed/results.jsonl};
-    \item \texttt{results/pairdistill\_bm25\_100k\_fixed/qualitative\_examples.json};
-    \item \texttt{models/pairdistill\_bm25\_100k\_fixed/pairdistill\_training.json}.
+    \item \texttt{results/pairdistill\_bm25\_10pct/metrics.json};
+    \item \texttt{results/pairdistill\_bm25\_10pct/per\_query\_metrics.json};
+    \item \texttt{results/pairdistill\_bm25\_10pct/results.jsonl};
+    \item \texttt{results/pairdistill\_bm25\_10pct/qualitative\_examples.json};
+    \item \texttt{models/pairdistill\_bm25\_10pct/pairdistill\_training.json}.
 \end{itemize}
 
 \section{Cohérence avec le protocole commun}
@@ -334,7 +334,7 @@ structure commune du projet: \texttt{metrics.json},
 
 La principale différence concerne le coût de calcul. Contrairement au protocole
 idéal sur les 8.8 millions de passages MS MARCO, cette expérience utilise un
-sous-corpus \emph{qrels-aware} de 100\,000 passages. Ce choix rend l'expérience
+sous-corpus \emph{qrels-aware} de 884\,000 passages. Ce choix rend l'expérience
 exécutable avec les ressources disponibles, mais impose une règle de
 comparaison stricte: les scores rapportés ici ne doivent être comparés
 directement qu'à des baselines évaluées sur le même sous-corpus et sur les
@@ -346,7 +346,7 @@ comme une ablation spécifique à la distillation.
 
 \section{Résultats obtenus}
 
-Le run final a généré 3\,996 paires d'entraînement à partir des classements
+Le run final a généré 39\,983 paires d'entraînement à partir des classements
 BM25. La perte d'entraînement diminue sur les deux époques:
 
 \begin{center}
@@ -354,8 +354,8 @@ BM25. La perte d'entraînement diminue sur les deux époques:
 \toprule
 Époque & Exemples pairwise & Perte moyenne \\
 \midrule
-1 & 3\,996 & 0.6560 \\
-2 & 3\,996 & 0.6313 \\
+1 & 39\,983 & 0.6431 \\
+2 & 39\,983 & 0.6241 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -368,16 +368,16 @@ Les métriques suivantes sont obtenues sur 412 requêtes d'évaluation retenues:
 \toprule
 Système & MRR@10 & nDCG@10 & Recall@10 & Recall@50 & Recall@100 \\
 \midrule
-PairDistill BM25 100k & 0.5673 & 0.5969 & 0.7006 & 0.8050 & 0.8220 \\
+PairDistill BM25 10\% & 0.2645 & 0.2910 & 0.3827 & 0.5166 & 0.5611 \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 Ces résultats montrent que le student dense apprend un signal utile à partir
 des préférences BM25: la perte baisse pendant l'entraînement et le modèle
-retrouve un passage pertinent dans le top 100 pour environ 82.20\% des requêtes
+retrouve un passage pertinent dans le top 100 pour environ 56.11\% des requêtes
 évaluées. Il faut toutefois rester prudent dans l'interprétation. Comme le
-sous-corpus est qrels-aware et réduit à 100\,000 passages, ces scores ne sont
+sous-corpus est qrels-aware et réduit à 884\,000 passages, ces scores ne sont
 directement comparables qu'à des baselines évaluées sur le même sous-corpus et
 le même ensemble de requêtes filtrées.
 
@@ -388,7 +388,7 @@ du projet: elle transforme une baseline lexicale BM25 en signal pairwise pour
 entraîner un retriever dense compact. La méthode reste compatible avec le
 pipeline commun, produit les mêmes artefacts d'évaluation et a été exécutée sur
 un sous-ensemble contrôlé de MS MARCO. Le résultat principal est un MRR@10 de
-0.5673 et un Recall@100 de 0.8220 sur le protocole 100k qrels-aware. La
+0.2645 et un Recall@100 de 0.5611 sur le protocole 10\% qrels-aware. La
 principale limite reste méthodologique: pour une comparaison finale avec les
 autres membres, il faut évaluer BM25 et les autres modèles sur exactement le
 même sous-corpus et les mêmes requêtes, ou bien présenter cette expérience

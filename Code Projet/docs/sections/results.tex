@@ -1,0 +1,33 @@
+\subsection{Dense Retrieval (bi-encodeur BGE-large-en-v1.5)}
+
+Le tableau~\ref{tab:dense_results} présente les métriques obtenues par le bi-encodeur fine-tuné sur 30\% du dataset d'entraînement de MS MARCO, évaluées sur l'intégralité du split de développement.
+
+\begin{table}[h]
+\caption{Résultats du dense retrieval — 30\% du dataset d'entraînement}
+\label{tab:dense_results}
+\begin{center}
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Métrique} & \textbf{Score} \\
+\hline
+MRR@10     & 0.2575 \\
+nDCG@10    & 0.2760 \\
+Recall@10  & 0.3389 \\
+Recall@50  & 0.3768 \\
+Recall@100 & 0.3828 \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+\subsubsection{Analyse}
+
+Le Recall@100 de 0.3828 indique que le bi-encodeur retrouve les passages pertinents dans son top-100 pour environ 38\% des requêtes, ce qui constitue une base raisonnable pour les étapes de re-ranking suivantes. Le MRR@10 de 0.2575 reflète la qualité du classement dans les 10 premiers résultats~: le modèle dense positionne en moyenne la première réponse correcte autour du rang 4.
+
+\subsubsection{Limitations et effet du sous-échantillonnage}
+
+Ces résultats sont obtenus avec seulement 30\% des données d'entraînement disponibles, en raison des contraintes de temps évoquées dans la section précédente. Il est raisonnable d'anticiper une amélioration des performances avec le dataset complet, notamment sur le MRR@10 et le nDCG@10, car le modèle n'a pas été exposé à la diversité complète des paires d'entraînement. La littérature montre typiquement que les bi-encodeurs bénéficient significativement d'un plus grand volume de données d'entraînement~\cite{Karpukhin2020}.
+
+
+% TODO: ajouter les résultats BM25 baseline pour comparaison directe
+% TODO: ajouter résultats dataset complet si disponibles

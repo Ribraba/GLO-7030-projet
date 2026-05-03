@@ -1,0 +1,25 @@
+\subsection{Dense Retrieval — Fine-tuning du bi-encodeur}
+
+\subsubsection{Environnement d'entraînement}
+
+L'entraînement du bi-encodeur BGE-large-en-v1.5 a été réalisé dans des conditions matérielles contraintes. Deux environnements ont été utilisés~: une machine locale équipée d'un GPU grand public (NVIDIA RTX série grand public), et Google Colab Pro, qui offre un accès temporaire à des GPU de type A100 ou T4 selon la disponibilité. Ces deux environnements présentent des limitations importantes en termes de mémoire GPU et de durée de session continue, ce qui a directement influencé nos choix expérimentaux.
+
+\subsubsection{Sous-échantillonnage du dataset}
+
+Le split d'entraînement complet de MS MARCO contient 532\,761 paires (requête, passage pertinent). Une estimation préliminaire a montré qu'un entraînement sur l'intégralité de ce dataset nécessiterait plus de 20 heures sur les ressources disponibles, ce qui dépasse largement les contraintes de temps imposées par les sessions Colab et la disponibilité du GPU local.
+
+Nous avons donc choisi d'entraîner sur un sous-ensemble de 30\% du dataset d'entraînement, soit environ 159\,800 paires. Ce sous-échantillonnage est effectué de manière aléatoire et reproductible (Seed 42). Les données de validation et d'évaluation restent intactes~: toutes les métriques sont calculées sur l'intégralité du split de développement (6\,980 requêtes).
+
+\subsubsection{Détails d'entraînement}
+
+Le modèle BGE-large-en-v1.5 est fine-tuné avec les paramètres suivants~:
+
+\begin{itemize}
+  \item Fonction de perte~: InfoNCE contrastive avec négatifs \emph{in-batch}
+  \item Optimiseur~: AdamW avec décroissance de taux d'apprentissage linéaire
+  \item Taille de batch~: limitée par la mémoire GPU disponible
+  \item Longueur maximale des séquences~: 512 tokens pour les passages, 64 pour les requêtes
+\end{itemize}
+
+Une fois le fine-tuning terminé, les représentations des 8,8M passages du corpus sont calculées en mode batch et indexées avec FAISS (IndexFlatIP) pour la recherche par similarité cosinus.
+

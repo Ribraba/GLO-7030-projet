@@ -4,9 +4,9 @@ Dans ce projet, nous nous intéressons à la tâche de passage retrieval, où l�
 
 Avec l’essor des modèles de type Transformer, les approches basées sur des représentations denses ont permis des avancées significatives. Toutefois, plusieurs défis subsistent :
 \begin{itemize}
-\item Efficacité vs performance
-\item Qualité du classement final
-\item Coût computationnel
+\item \textbf{Efficacité vs performance~:} les modèles les plus précis (cross-encodeurs, LLM) sont trop lents pour parcourir des corpus de plusieurs millions de passages, tandis que les modèles rapides (bi-encodeurs, BM25) sacrifient une partie de la qualité de classement.
+\item \textbf{Qualité du classement final~:} même après un premier stage de retrieval performant, classer correctement les candidats récupérés en tête de liste reste difficile, en particulier pour des requêtes ambiguës ou des passages sémantiquement proches.
+\item \textbf{Coût computationnel~:} l’entraînement et l’inférence de modèles denses à grande échelle nécessitent des ressources GPU importantes, ce qui contraint les choix architecturaux dans un contexte académique à ressources limitées.
 \end{itemize}
 
 \subsection{Données}

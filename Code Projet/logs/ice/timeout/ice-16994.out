@@ -1,0 +1,51 @@
+==============================
+Job ID   : 16994
+Node     : ul-ice-pr-gpu02
+Début    : Tue Apr 28 07:37:59 PM EDT 2026
+==============================
+[train] LoRA rank=8...
+Run : mistral_lora_r8  |  Sortie : results/mistral_lora_r8
+Dataset : 20000 exemples (10000 pos, 10000 neg)
+Chargement du modèle de base : mistralai/Mistral-7B-Instruct-v0.2
+trainable params: 6,815,744 || all params: 7,248,547,840 || trainable%: 0.0940
+Époque 1 | loss=0.3020 | eval_logodds=-0.0405
+  → Meilleur checkpoint sauvegardé (results/mistral_lora_r8/best_checkpoint)
+
+Entraînement terminé. Artefacts dans results/mistral_lora_r8/
+[train] LoRA rank=4...
+Run : mistral_lora_r4  |  Sortie : results/mistral_lora_r4
+Dataset : 20000 exemples (10000 pos, 10000 neg)
+Chargement du modèle de base : mistralai/Mistral-7B-Instruct-v0.2
+trainable params: 3,407,872 || all params: 7,245,139,968 || trainable%: 0.0470
+Époque 1 | loss=0.3004 | eval_logodds=-0.3294
+  → Meilleur checkpoint sauvegardé (results/mistral_lora_r4/best_checkpoint)
+
+Entraînement terminé. Artefacts dans results/mistral_lora_r4/
+[train] LoRA rank=16...
+Run : mistral_lora_r16  |  Sortie : results/mistral_lora_r16
+Dataset : 20000 exemples (10000 pos, 10000 neg)
+Chargement du modèle de base : mistralai/Mistral-7B-Instruct-v0.2
+trainable params: 13,631,488 || all params: 7,255,363,584 || trainable%: 0.1879
+Époque 1 | loss=0.2971 | eval_logodds=-0.4616
+  → Meilleur checkpoint sauvegardé (results/mistral_lora_r16/best_checkpoint)
+
+Entraînement terminé. Artefacts dans results/mistral_lora_r16/
+[eval] rank=4...
+=== Évaluation Mistral-7B LoRA | Dataset : msmarco | Split : dev ===
+Requêtes : 6,980
+
+[Étage 1] Chargement résultats BM25 depuis results/bm25_msmarco_dev/run.json...
+Métriques BM25 :
+  MRR@10: 0.1697
+  nDCG@10: 0.2127
+  Recall@10: 0.3578
+  Recall@50: 0.5453
+  Recall@100: 0.6169
+
+Chargement de 584,415 passages (top-100 BM25 uniquement)...
+
+[Étage 2] Mistral reranker...
+Chargement du tokenizer depuis mistralai/Mistral-7B-Instruct-v0.2...
+Chargement du modèle depuis mistralai/Mistral-7B-Instruct-v0.2...
+Chargement de l'adaptateur LoRA depuis results/mistral_lora_r4/best_checkpoint...
+Modèle prêt.

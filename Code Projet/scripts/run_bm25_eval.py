@@ -5,6 +5,7 @@ Usage :
     python scripts/run_bm25_eval.py --config config.yaml --split dev
 """
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -71,7 +72,7 @@ def main() -> None:
         print(f"  {name}: {value:.4f}")
 
     # --- Sauvegarde des artefacts ---
-    run_dir = f"results/bm25_{dataset_name}_{split}"
+    run_dir = f"results/baselines/bm25_{dataset_name}_{split}"
     run_config = {
         "dataset": dataset_name,
         "split": split,
@@ -89,6 +90,11 @@ def main() -> None:
         corpus=corpus,
         config=run_config,
     )
+
+    # Sauvegarde des résultats bruts pour que eval.py puisse les charger
+    # sans avoir à refaire la recherche BM25 sur 8,8M passages
+    run_json_path = Path(run_dir) / "run.json"
+    run_json_path.write_text(json.dumps(results, ensure_ascii=False))
     print(f"\nRun complet. Résultats dans : {run_dir}/")
 
 

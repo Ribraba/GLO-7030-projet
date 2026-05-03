@@ -1,0 +1,45 @@
+/home/ulaval.ca/irhaa/GLO-7030-projet/Code Projet/scripts/dense/train_biencoder.py:34: DeprecationWarning: Importing from 'sentence_transformers.losses' is deprecated and will be removed in a future version. Please use 'sentence_transformers.sentence_transformer.losses' instead.
+  from sentence_transformers import InputExample, SentenceTransformer, losses
+Using the `WANDB_DISABLED` environment variable is deprecated and will be removed in v5. Use the --report_to flag to control the integrations used for logging result (for instance --report_to none).
+Using the `WANDB_DISABLED` environment variable is deprecated and will be removed in v5. Use the --report_to flag to control the integrations used for logging result (for instance --report_to none).
+Computing widget examples:   0%|          | 0/1 [00:00<?, ?example/s]                                                                       0%|          | 0/10000 [00:00<?, ?it/s]Traceback (most recent call last):
+  File "/home/ulaval.ca/irhaa/GLO-7030-projet/Code Projet/scripts/dense/train_biencoder.py", line 192, in <module>
+    main()
+  File "/home/ulaval.ca/irhaa/GLO-7030-projet/Code Projet/scripts/dense/train_biencoder.py", line 166, in main
+    model.fit(
+  File "/home/ulaval.ca/irhaa/.local/lib/python3.12/site-packages/sentence_transformers/sentence_transformer/fit_mixin.py", line 404, in fit
+    trainer.train(resume_from_checkpoint=resume_from_checkpoint)
+  File "/public/enseignement/GLO-4030/lib/python3.12/site-packages/transformers/trainer.py", line 2325, in train
+    return inner_training_loop(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/public/enseignement/GLO-4030/lib/python3.12/site-packages/transformers/trainer.py", line 2740, in _inner_training_loop
+    self.optimizer.step()
+  File "/public/enseignement/GLO-4030/lib/python3.12/site-packages/accelerate/optimizer.py", line 166, in step
+    self.scaler.step(self.optimizer, closure)
+  File "/public/enseignement/GLO-4030/lib/python3.12/site-packages/torch/amp/grad_scaler.py", line 462, in step
+    retval = self._maybe_opt_step(optimizer, optimizer_state, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/public/enseignement/GLO-4030/lib/python3.12/site-packages/torch/amp/grad_scaler.py", line 357, in _maybe_opt_step
+    retval = optimizer.step(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/public/enseignement/GLO-4030/lib/python3.12/site-packages/accelerate/optimizer.py", line 211, in patched_step
+    return method(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/public/enseignement/GLO-4030/lib/python3.12/site-packages/torch/optim/lr_scheduler.py", line 133, in wrapper
+    return func.__get__(opt, opt.__class__)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/public/enseignement/GLO-4030/lib/python3.12/site-packages/torch/optim/optimizer.py", line 517, in wrapper
+    out = func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^
+  File "/public/enseignement/GLO-4030/lib/python3.12/site-packages/torch/optim/optimizer.py", line 82, in _use_grad
+    ret = func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^
+  File "/public/enseignement/GLO-4030/lib/python3.12/site-packages/torch/optim/adam.py", line 237, in step
+    has_complex = self._init_group(
+                  ^^^^^^^^^^^^^^^^^
+  File "/public/enseignement/GLO-4030/lib/python3.12/site-packages/torch/optim/adam.py", line 181, in _init_group
+    state["exp_avg_sq"] = torch.zeros_like(
+                          ^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 16.00 MiB. GPU 0 has a total capacity of 10.75 GiB of which 17.81 MiB is free. Process 1533401 has 4.97 GiB memory in use. Process 1549123 has 1.49 GiB memory in use. Including non-PyTorch memory, this process has 4.25 GiB memory in use. Of the allocated memory 3.90 GiB is allocated by PyTorch, and 117.59 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+  0%|          | 0/10000 [00:00<?, ?it/s]
+[W430 00:25:06.167649261 AllocatorConfig.cpp:28] Warning: PYTORCH_CUDA_ALLOC_CONF is deprecated, use PYTORCH_ALLOC_CONF instead (function operator())

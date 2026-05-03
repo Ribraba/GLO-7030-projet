@@ -1,0 +1,20 @@
+==============================
+Job BGE fine-tuned eval | Début : Thu Apr 30 06:31:36 AM EDT 2026
+==============================
+Corpus subset : 884,182 passages | Requêtes : 6,980
+Chargement du modèle : results/bge_base_biencoder_ft/best_checkpoint
+Encodage de 884,182 passages...
+Cache d'embeddings sauvegardé : /tmp/bge_base_ft_subset10_embeddings.npz
+Classement dense fine-tuné en batch...
+
+=== Métriques BGE-base fine-tuné (subset 10%) ===
+  MRR@10: 0.0656
+  nDCG@10: 0.0696
+  Recall@10: 0.0873
+  Recall@50: 0.0984
+  Recall@100: 0.1020
+
+Artefacts sauvegardés dans results/dense_bge_base_ft_subset10_msmarco_dev/
+==============================
+Fin : Thu Apr 30 12:24:52 PM EDT 2026
+==============================

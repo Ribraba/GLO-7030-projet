@@ -17,9 +17,21 @@ data/msmarco/qrels/
 data/msmarco/_tmp/
 data/msmarco/bm25_index.pkl
 
-# Résultats (générés automatiquement avec les notebooks)
-results/
+# Résultats — on ignore les poids de modèles mais on commit métriques et runs
 models/
+results/**/*.safetensors
+results/**/*.bin
+results/**/*.npz
+results/**/*.pkl
+results/**/vocab.txt
+results/**/tokenizer.json
+results/**/tokenizer_config.json
+results/**/special_tokens_map.json
+results/**/sentence_bert_config.json
+results/**/config_sentence_transformers.json
+results/**/modules.json
+results/**/README.md
+results/**/chat_template.jinja
 
 # Notebooks
 .ipynb_checkpoints/
@@ -31,6 +43,10 @@ models/
 *.log
 *.out
 *.synctex.gz
+
+# Fichiers secrets — ne jamais committer
+.env
+*.env
 
 # macOS
 *.DS_Store

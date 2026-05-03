@@ -1,0 +1,49 @@
+==============================
+Job BGE train | Début : Thu Apr 30 12:28:01 AM EDT 2026
+Node          : ul-ice-pr-gpu02
+==============================
+============================================================
+Fine-tuning dense bi-encoder
+============================================================
+Modèle             : BAAI/bge-base-en-v1.5
+Max train samples  : 20,000
+Époques            : 1
+Batch size         : 2
+Learning rate      : 2e-05
+Max sequence len   : 128
+Device             : cuda
+
+[1/3] Chargement des exemples MS MARCO...
+Exemples chargés : 20,000
+
+[2/3] Initialisation du modèle...
+Warmup steps : 1000
+
+[3/3] Entraînement...
+{'loss': 0.0009, 'grad_norm': 0.014351231046020985, 'learning_rate': 9.980000000000001e-06, 'epoch': 0.05}
+{'loss': 0.0004, 'grad_norm': 0.007838872261345387, 'learning_rate': 1.9980000000000002e-05, 'epoch': 0.1}
+{'loss': 0.0001, 'grad_norm': 0.004888803232461214, 'learning_rate': 1.8891111111111115e-05, 'epoch': 0.15}
+{'loss': 0.0011, 'grad_norm': 0.0009021440637297928, 'learning_rate': 1.7782222222222222e-05, 'epoch': 0.2}
+{'loss': 0.0001, 'grad_norm': 0.00023069771123118699, 'learning_rate': 1.6671111111111113e-05, 'epoch': 0.25}
+{'loss': 0.0004, 'grad_norm': 0.0036713622976094484, 'learning_rate': 1.556e-05, 'epoch': 0.3}
+{'loss': 0.0008, 'grad_norm': 0.0039182198233902454, 'learning_rate': 1.444888888888889e-05, 'epoch': 0.35}
+{'loss': 0.0002, 'grad_norm': 0.01709763891994953, 'learning_rate': 1.3337777777777778e-05, 'epoch': 0.4}
+{'loss': 0.0002, 'grad_norm': 0.00018287629063706845, 'learning_rate': 1.2226666666666666e-05, 'epoch': 0.45}
+{'loss': 0.0002, 'grad_norm': 0.005727769806981087, 'learning_rate': 1.1115555555555557e-05, 'epoch': 0.5}
+{'loss': 0.0003, 'grad_norm': 0.0001212372662848793, 'learning_rate': 1.0004444444444446e-05, 'epoch': 0.55}
+{'loss': 0.0002, 'grad_norm': 0.00016632887127343565, 'learning_rate': 8.893333333333333e-06, 'epoch': 0.6}
+{'loss': 0.0003, 'grad_norm': 1.2144851098128129e-05, 'learning_rate': 7.784444444444445e-06, 'epoch': 0.65}
+{'loss': 0.0001, 'grad_norm': 0.0019857841543853283, 'learning_rate': 6.6733333333333335e-06, 'epoch': 0.7}
+{'loss': 0.0001, 'grad_norm': 5.684039024345111e-06, 'learning_rate': 5.562222222222222e-06, 'epoch': 0.75}
+{'loss': 0.0005, 'grad_norm': 0.00036651460686698556, 'learning_rate': 4.451111111111112e-06, 'epoch': 0.8}
+{'loss': 0.0001, 'grad_norm': 0.0002133157686330378, 'learning_rate': 3.3400000000000006e-06, 'epoch': 0.85}
+{'loss': 0.0001, 'grad_norm': 0.0014305157819762826, 'learning_rate': 2.228888888888889e-06, 'epoch': 0.9}
+{'loss': 0.0001, 'grad_norm': 0.0001875006128102541, 'learning_rate': 1.117777777777778e-06, 'epoch': 0.95}
+{'loss': 0.0001, 'grad_norm': 0.014208213426172733, 'learning_rate': 6.666666666666667e-09, 'epoch': 1.0}
+{'train_runtime': 1559.6111, 'train_samples_per_second': 12.824, 'train_steps_per_second': 6.412, 'train_loss': 0.0003114071846008301, 'epoch': 1.0}
+
+Entraînement terminé.
+Checkpoint : /home/ulaval.ca/irhaa/GLO-7030-projet/Code Projet/results/bge_base_biencoder_ft/best_checkpoint
+==============================
+Fin : Thu Apr 30 12:54:22 AM EDT 2026
+==============================

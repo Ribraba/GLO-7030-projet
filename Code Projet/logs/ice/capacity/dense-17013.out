@@ -1,0 +1,12 @@
+==============================
+Job BGE dense | Début : Tue Apr 28 09:26:24 PM EDT 2026
+==============================
+=== Dense Retrieval Evaluation | Dataset: msmarco | Split: dev ===
+Model: BAAI/bge-large-en-v1.5
+[GPU] NVIDIA H100 NVL MIG 1g.12gb (CUDA enabled)
+Corpus : 8,841,823 passages | Requêtes : 6,980 | Qrels : 6,980
+Chargement du modèle : BAAI/bge-large-en-v1.5
+Encodage de 8,841,823 passages...
+==============================
+Fin : Tue Apr 28 09:27:17 PM EDT 2026
+==============================

@@ -1,0 +1,10 @@
+==============================
+Job ID   : 16989
+Node     : ul-ice-pr-gpu02
+Début    : Tue Apr 28 07:01:42 PM EDT 2026
+==============================
+[train] LoRA rank=8...
+Run : mistral_lora_r8  |  Sortie : results/mistral_lora_r8
+Dataset : 1000000 exemples (500000 pos, 500000 neg)
+Chargement du modèle de base : mistralai/Mistral-7B-Instruct-v0.2
+trainable params: 6,815,744 || all params: 7,248,547,840 || trainable%: 0.0940

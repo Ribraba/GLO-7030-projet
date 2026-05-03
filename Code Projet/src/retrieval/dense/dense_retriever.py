@@ -119,11 +119,10 @@ class DenseRetriever(BaseRetriever):
         results: Results = {}
         qids = list(queries.keys())
         for i, qid in tqdm(enumerate(qids), total=len(qids), desc="Classement dense"):
-            scores_i   = query_embeddings[i] @ self.corpus_embeddings.T  # (n_corpus,)
+            scores_i = query_embeddings[i] @ self.corpus_embeddings.T  # (n_corpus,)
             top_indices = np.argsort(-scores_i)[:top_k]
-            top_pids    = [self.corpus_pids[idx] for idx in top_indices]
-            top_scores  = scores_i[top_indices]
-            results[qid] = list(zip(top_pids, top_scores.astype(float)))
+            top_pids = [self.corpus_pids[idx] for idx in top_indices]
+            results[qid] = list(zip(top_pids, scores_i[top_indices].astype(float)))
 
         return results
 

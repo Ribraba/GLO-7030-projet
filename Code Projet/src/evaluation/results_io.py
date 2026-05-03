@@ -30,10 +30,10 @@ def save_run(
         "date": datetime.now().isoformat(),
         **(config or {}),
     }
-    (out / "config.json").write_text(json.dumps(run_config, indent=2, ensure_ascii=False))
+    (out / "config.json").write_text(json.dumps(run_config, indent=2, ensure_ascii=False), encoding="utf-8")
 
     # --- metrics.json ---
-    (out / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False))
+    (out / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
 
     # --- results.jsonl ---
     save_results(results, str(out / "results.jsonl"))
@@ -50,13 +50,13 @@ def save_run(
             "nDCG@10": ndcg_at_k(q_qrels, q_results, k=10),
         }
     (out / "per_query_metrics.json").write_text(
-        json.dumps(per_query, indent=2, ensure_ascii=False)
+        json.dumps(per_query, indent=2, ensure_ascii=False), encoding="utf-8"
     )
 
     # --- qualitative_examples.json ---
     examples = _build_qualitative(results, qrels, queries, corpus, n=n_qualitative)
     (out / "qualitative_examples.json").write_text(
-        json.dumps(examples, indent=2, ensure_ascii=False)
+        json.dumps(examples, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     print(f"Artefacts sauvegardés dans {out}/")
 

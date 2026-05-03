@@ -76,8 +76,12 @@ def main():
         optimizer_params={"lr": args.lr},
         warmup_steps=warmup_steps,
         show_progress_bar=True,
-        output_path=str(output_dir / "best_checkpoint"),
     )
+
+    # Sauvegarde explicite — output_path dans fit() n'est pas fiable en ST v3
+    checkpoint_dir = output_dir / "best_checkpoint"
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    model.save(str(checkpoint_dir))
 
     summary = {
         "model": args.model,
